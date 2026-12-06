@@ -276,8 +276,9 @@ La page lit dossiers.json et n'interroge pas la plateforme : un nouvel instructe
 peut se connecter après le passage suivant de webhook.php (5 minutes au plus).
 Haut de page : titre ('titre_tableau'), adresse de
 l'instructeur et « Se déconnecter », menu des lycées ; puis un encadré à onglets (04/12/2026) :
-« Vos réglages » (ouvert par défaut), « Secrétariat », « Sauvegarde » (rappel de sauvegarde,
-instructeurs seulement), « Instructeurs (N) » (liste gérée sur demarche.numerique.gouv.fr, lien).
+« Vos réglages » (ouvert par défaut), « Instructeurs (N) » (liste gérée sur demarche.numerique.gouv.fr,
+lien), « Mes statistiques » et « Sauvegarde » (rappel de sauvegarde) pour les instructeurs seulement,
+« Secrétariat », « Admin » pour les administrateurs (ordre fixé le 06/12/2026).
 L'explication de chaque onglet est en tête de l'onglet. Après un formulaire, la page rouvre son
 onglet (confirmation à l'intérieur) ; sinon le dernier onglet choisi (sessionStorage
 « ats-onglet-reglages », gardé à l'actualisation). Pastille rouge sur « Vos réglages » si la

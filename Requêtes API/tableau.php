@@ -1400,14 +1400,16 @@ ob_start();
                    : (($_GET['rappel'] ?? '') === 'enregistre' ? 'sauvegarde'
                    : (($_GET['expediteur'] ?? '') === 'enregistre' ? 'instructeurs'
                    : (isset($_GET['email_test']) || isset($_GET['passage']) ? 'admin' : ''))));
-    $onglets = ['vous' => 'Vos réglages', 'secretariat' => 'Secrétariat'];
-    if (!$secretariat) $onglets['sauvegarde'] = 'Sauvegarde';
-    $onglets['instructeurs'] = 'Instructeurs (' . count($groupe['instructeurs']) . ')';
+    // Ordre des onglets (choisi par Chris le 06/12/2026) : Vos réglages, Instructeurs, Mes statistiques, Sauvegarde,
+    // Secrétariat, Admin ; le secrétariat n'a ni statistiques ni sauvegarde
+    $onglets = ['vous' => 'Vos réglages', 'instructeurs' => 'Instructeurs (' . count($groupe['instructeurs']) . ')'];
     if (!$secretariat) {
         // Mes statistiques (instructeurs) : le lycée comparé aux autres, autres lycées anonymes
         require_once __DIR__ . '/statistiques.php';
         $onglets['statistiques'] = 'Mes statistiques';
+        $onglets['sauvegarde'] = 'Sauvegarde';
     }
+    $onglets['secretariat'] = 'Secrétariat';
     if ($admin) {
         $onglets['admin'] = 'Admin';
         [$etat_systeme, $etat_pire] = admin_etat($registre);
