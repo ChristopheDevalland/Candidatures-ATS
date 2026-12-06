@@ -310,6 +310,23 @@ function instructeur_du_groupe($label_groupe) {
     return $g['instructeurs'][0]['id'];
 }
 
+// Id de l'instructeur au nom duquel part un message AU CANDIDAT pour ce groupe :
+// l'expéditeur choisi par le lycée dans le tableau de bord (expediteurs.json), sinon
+// $defaut (auteur de l'action), sinon le premier instructeur du groupe. Seuls les messages
+// passent par ici ; les actions sur le dossier restent au nom de l'instructeur concerné.
+// Adresse choisie qui n'est plus dans le groupe : mode automatique + ligne « à vérifier »
+// (une seule alerte : le texte ne porte pas de numéro de dossier, le journal le dédoublonne).
+function expediteur_message($label_groupe, $defaut = null) {
+    $g = demarche_infos()['groupes'][norm($label_groupe)] ?? null;
+    $choix = $g ? expediteur_choisi($g['number']) : '';
+    if ($choix !== '') {
+        foreach ($g['instructeurs'] as $i) if (norm_email($i['email']) === $choix) return $i['id'];
+        journal("Expéditeur des messages de « {$g['label']} » à vérifier : $choix n'est plus instructeur du groupe, "
+              . "messages envoyés en mode automatique");
+    }
+    return $defaut ?: instructeur_du_groupe($label_groupe);
+}
+
 // ============================================================
 // 1. Doublons
 // ============================================================
@@ -356,7 +373,8 @@ function traiter_doublons() {
                 // On agit au nom d'un instructeur du groupe du dossier
                 $instr = instructeur_du_groupe($d['groupeInstructeur']['label']);
                 mutation('dossierEnvoyerMessage', 'DossierEnvoyerMessageInput',
-                    ['dossierId' => $d['id'], 'instructeurId' => $instr, 'body' => $texte]);
+                    ['dossierId' => $d['id'], 'instructeurId' => expediteur_message($d['groupeInstructeur']['label'], $instr),
+                     'body' => $texte]);
                 if ($d['state'] === 'en_construction') {
                     mutation('dossierPasserEnInstruction', 'DossierPasserEnInstructionInput',
                         ['dossierId' => $d['id'], 'instructeurId' => $instr, 'disableNotification' => true]);
@@ -474,9 +492,10 @@ function transferer($d) {
         mutation('dossierChangerGroupeInstructeur', 'DossierChangerGroupeInstructeurInput',
             ['dossierId' => $d['id'], 'groupeInstructeurId' => $cible['id']]);
 
-        // 3. Message au candidat, envoyé par un instructeur du NOUVEAU groupe
+        // 3. Message au candidat, envoyé par un instructeur du NOUVEAU groupe (le lycée qui refuse
+        //    n'a plus accès au dossier) : son expéditeur choisi, sinon son premier instructeur
         $texte  = strtr($config['message_transfert'], ['{voeu}' => $rang_suivant + 1, '{lycee}' => $cible['label']]);
-        $instr_cible = $cible['instructeurs'][0]['id'] ?? $instr;
+        $instr_cible = expediteur_message($cible['label'], $cible['instructeurs'][0]['id'] ?? $instr);
         mutation('dossierEnvoyerMessage', 'DossierEnvoyerMessageInput',
             ['dossierId' => $d['id'], 'instructeurId' => $instr_cible, 'body' => $texte]);
 
@@ -508,7 +527,8 @@ function transferer($d) {
 
 // Message au candidat quand le lycée qui refuse a posé le label « LS » : sa candidature est
 // en liste supplémentaire dans ce lycée (la plateforme lui a seulement annoncé un refus).
-// Envoyé au nom de l'instructeur qui a refusé, AVANT le message de transfert ou de diffusion.
+// Envoyé au nom de l'expéditeur choisi par le lycée (expediteur_message), sinon de l'instructeur
+// qui a refusé, AVANT le message de transfert ou de diffusion.
 // Un échec est signalé sans bloquer la suite (transfert, e-mail au lycée).
 const MESSAGE_LS_DEFAUT = "Bonjour,\n\n"
     . "L'établissement de votre vœu n° {voeu} ({lycee}) n'a pas retenu votre candidature dans l'immédiat, "
@@ -532,9 +552,9 @@ function message_ls($d, $instr, $rang) {
     $texte = strtr($config['message_ls'] ?? MESSAGE_LS_DEFAUT,
                    ['{voeu}' => $rang + 1, '{lycee}' => $d['groupeInstructeur']['label']]);
     try {
-        if (!$instr) $instr = instructeur_du_groupe($d['groupeInstructeur']['label']);
         mutation('dossierEnvoyerMessage', 'DossierEnvoyerMessageInput',
-            ['dossierId' => $d['id'], 'instructeurId' => $instr, 'body' => $texte]);
+            ['dossierId' => $d['id'], 'instructeurId' => expediteur_message($d['groupeInstructeur']['label'], $instr),
+             'body' => $texte]);
         journal("   Message « liste supplémentaire » envoyé au candidat (n°$num, vœu " . ($rang + 1) . ")");
     } catch (Exception $e) {
         journal("   Message « liste supplémentaire » au candidat n°$num non envoyé, à vérifier : " . $e->getMessage());
@@ -657,12 +677,12 @@ function mettre_en_diffusion($d, $valeurs, $voeux, $date_refus, $instr) {
     ];
     ecrire_diffusions($data);
 
-    // Message au candidat, au nom de l'instructeur qui a refusé
+    // Message au candidat, au nom de l'expéditeur choisi par le lycée, sinon de l'instructeur qui a refusé
     // (le dossier reste « refusé » sur la plateforme, le message l'explique)
     try {
-        if (!$instr) $instr = instructeur_du_groupe($d['groupeInstructeur']['label']);
         mutation('dossierEnvoyerMessage', 'DossierEnvoyerMessageInput',
-            ['dossierId' => $d['id'], 'instructeurId' => $instr, 'body' => $config['message_diffusion']]);
+            ['dossierId' => $d['id'], 'instructeurId' => expediteur_message($d['groupeInstructeur']['label'], $instr),
+             'body' => $config['message_diffusion']]);
     } catch (Exception $e) {
         journal("   ERREUR (n°$num) : message de diffusion au candidat non envoyé : " . $e->getMessage());
     }

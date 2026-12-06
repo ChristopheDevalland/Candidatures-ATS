@@ -29,7 +29,7 @@ Fichiers à déployer (les seuls) :
                   il contient le jeton et ne doit pas être visible sur le web.
                   Le journal et les fichiers de mémoire (dossiers.json, diffusions.json,
                   sessions.json, connexions.json, preferences.json, evenements.json, echanges.json,
-                  concertations.json, lus.json, secretariat.json, sauvegarde.lock, sauvegardes.json,
+                  concertations.json, lus.json, secretariat.json, expediteurs.json, sauvegarde.lock, sauvegardes.json,
                   emails_refus_envoyes.txt, alertes_envoyees.txt) vont à côté
                   du journal ('journal' de config.php), eux aussi hors du site.
 
@@ -351,6 +351,20 @@ Contacter un collègue d'un autre lycée (05/12/2026, instructeurs seulement, pa
 'contact' de preferences.json). Onglet « Instructeurs » : colonne à droite, liste des lycées puis nom et adresse
 des collègues qui ont dit oui, bouton « Copier » et lien « Écrire » (mailto). Seules ces adresses sont envoyées
 à la page. L'API ne permet pas d'écrire à un instructeur : le message part de la boîte de l'expéditeur.
+Instructeur qui envoie les messages au candidat (06/12/2026, instructeurs seulement) : onglet « Instructeurs »,
+au-dessus de « Contacter un collègue ». Réglage COMMUN AU LYCÉE (expediteurs.json, {groupe: {email, par, le}},
+noté au journal). Par défaut « Automatique » : l'auteur de l'action (instructeur qui a refusé), sinon le premier
+instructeur du groupe, comme avant. Sinon, tous les messages AU CANDIDAT envoyés par le script pour ce lycée partent
+au nom de l'instructeur choisi (expediteur_message() de webhook.php) : transfert vers ce lycée (réglage du lycée
+d'ARRIVÉE, le lycée qui refuse n'a plus accès au dossier), liste supplémentaire et diffusion (lycée qui refuse),
+doublon (lycée du dossier). Les actions sur le dossier restent au nom de l'instructeur concerné.
+But : la plateforme signe chaque message du début de l'adresse de l'instructeur (« prenom.nom ») et ne permet pas
+de le masquer (article L111-2 du Code des relations entre le public et l'administration ; l'option de masquage
+n'est activable que par le support et vaut pour toute la démarche). Un lycée qui ne veut pas montrer de nom crée une
+adresse de service (ats-ville@…), l'ajoute comme instructeur de son groupe sur la plateforme et la choisit ici ; il
+utilise aussi ce compte pour écrire au candidat depuis la plateforme (ces messages-là restent signés par leur auteur).
+Adresse choisie retirée du groupe : messages en mode automatique, avertissement dans l'onglet et ligne « à vérifier »
+au journal (donc alerte, une fois).
 Onglet « Mes statistiques » (05/12/2026, instructeurs seulement ; statistiques.php, à placer à côté de
 tableau.php) : le lycée affiché comparé aux autres, calculé à chaque affichage à partir de dossiers.json
 (doublons classés sans suite exclus). Six graphiques SVG, valeurs au survol dans une bulle noire avec

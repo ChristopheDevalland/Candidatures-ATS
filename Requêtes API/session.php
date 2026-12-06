@@ -74,6 +74,13 @@ function json_modifier($nom, callable $modif) {
 function secretariat() { return json_lire('secretariat.json'); }
 function adresse_secretariat($g) { return norm_email(secretariat()[(int)$g]['email'] ?? ''); }
 
+// ---------- Expéditeur des messages au candidat envoyés par le script ----------
+// expediteurs.json (à côté du journal) : { "numéro du groupe": {email, par, le} }, choisi par un instructeur
+// du groupe dans le tableau de bord (onglet Instructeurs). Absent = automatique : l'auteur de l'action
+// (refus), sinon le premier instructeur du groupe. Sert à ne pas afficher de nom au candidat : le lycée
+// choisit une adresse de service (ats-ville@…) inscrite comme instructeur sur la plateforme.
+function expediteur_choisi($g) { return norm_email(json_lire('expediteurs.json')[(int)$g]['email'] ?? ''); }
+
 // Destinataires d'un e-mail de lycée + son secrétariat (acceptation, refus, LS)
 function avec_secretariat($dest, $g) {
     $s = $g ? adresse_secretariat($g) : '';

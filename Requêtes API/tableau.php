@@ -262,7 +262,11 @@ section.reglages{margin-top:1.5em;background:var(--surface);border-radius:var(--
 .reglages ul.liste li{display:flex;align-items:center;gap:.6em;min-height:var(--h-compact);overflow-wrap:anywhere}
 .reglages ul.liste li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .instr-colonnes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:1.2em 2.5em;align-items:start}
-.contacter h3{font:var(--g-semi) var(--t-corps) var(--police);margin:0}
+.contacter h3,.expediteur h3{font:var(--g-semi) var(--t-corps) var(--police);margin:0}
+.instr-droite{display:grid;grid-template-columns:minmax(0,1fr);gap:1.6em;min-width:0}
+.expediteur p.doux{margin:.2em 0 .7em}
+.expediteur .commun{margin:0 .4em 0 0}
+.expediteur select{flex:1 1 16em;max-width:100%;min-width:0}
 .contacter p.doux{margin:.2em 0 .7em}
 .contacter label{margin-bottom:.6em}
 .contacter label select{max-width:100%}
@@ -454,7 +458,7 @@ $session = session_courante($registre);
 $dossier_demande = max(0, (int)($_POST['d'] ?? $_GET['d'] ?? 0));
 $csrf = $session ? hash_hmac('sha256', "csrf|$sid", $config['cle_secrete']) : '';
 $action = $_POST['action'] ?? '';
-if ($action !== '' && $session && in_array($action, ['reglages', 'deconnecter', 'echanges', 'message', 'secretariat', 'annotation', 'rappel_sauvegarde', 'email_test', 'passage'], true)
+if ($action !== '' && $session && in_array($action, ['reglages', 'deconnecter', 'echanges', 'message', 'secretariat', 'annotation', 'rappel_sauvegarde', 'email_test', 'passage', 'expediteur'], true)
     && !hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
     page('Session expirée', '<div class="carte"><p>Le formulaire a expiré. <a href="' . h(url_tableau()) . '">Recharger la page</a>.</p></div>', 403);
 }
@@ -1029,6 +1033,27 @@ $rappel = !$secretariat && $non_sauves && (
        ($reglage_rappel['dossiers_actif'] && count($non_sauves) >= $reglage_rappel['dossiers'])
     || ($reglage_rappel['jours_actif'] && $attente_jours >= $reglage_rappel['jours']));
 
+// ============================================================
+// Expéditeur des messages au candidat envoyés par le script (expediteurs.json, réglage commun au lycée)
+// ============================================================
+if ($action === 'expediteur') {
+    if ($secretariat) rediriger(['g' => $g]);
+    $choix = norm_email($_POST['expediteur'] ?? '');
+    if ($choix !== '' && !in_array($choix, array_map('norm_email', $groupe['instructeurs']), true)) rediriger(['g' => $g]);
+    $avant = json_modifier('expediteurs.json', function (&$e) use ($g, $choix, $email) {
+        $avant = norm_email($e[$g]['email'] ?? '');
+        if ($choix === '') unset($e[$g]);
+        elseif ($choix !== $avant) $e[$g] = ['email' => $choix, 'par' => norm_email($email), 'le' => date('c')];
+        return $avant;
+    });
+    if ($avant !== $choix) {
+        $decrire = fn($a) => $a === '' ? 'automatique' : $a;
+        file_put_contents($config['journal'], date('Y-m-d H:i:s') . "  Tableau de bord : $email a changé l'expéditeur des messages "
+            . "au candidat de {$groupe['label']} (" . $decrire($avant) . ' -> ' . $decrire($choix) . ")\n", FILE_APPEND);
+    }
+    rediriger(['g' => $g, 'expediteur' => 'enregistre']);
+}
+
 if ($action === 'rappel_sauvegarde') {
     if ($secretariat) rediriger(['g' => $g]);
     $nouveau = [
@@ -1061,7 +1086,7 @@ function texte_maj() {
 }
 $signature = md5(json_encode([
     $lignes, $secretariat ? [] : array_keys($diffuses), $secretariat ? [] : array_column($diffuses, 'annot_diffusion'),
-    $groupe['instructeurs'], $secretaire, $collegues,
+    $groupe['instructeurs'], $secretaire, $collegues, $secretariat ? null : (json_lire('expediteurs.json')[$g] ?? null),
     // rappel de sauvegarde (une sauvegarde faite dans un autre onglet fait disparaître le bandeau)
     $secretariat ? [] : [$sauvegarde_lycee, $rappel],
     // concertation : nombre de messages et non-lus de chaque dossier, échanges par e-mail
@@ -1342,7 +1367,8 @@ ob_start();
     $onglet_retour = !empty($_GET['enregistre']) ? 'vous'
                    : ($retour_secretariat !== '' ? 'secretariat'
                    : (($_GET['rappel'] ?? '') === 'enregistre' ? 'sauvegarde'
-                   : (isset($_GET['email_test']) || isset($_GET['passage']) ? 'admin' : '')));
+                   : (($_GET['expediteur'] ?? '') === 'enregistre' ? 'instructeurs'
+                   : (isset($_GET['email_test']) || isset($_GET['passage']) ? 'admin' : ''))));
     $onglets = ['vous' => 'Vos réglages', 'secretariat' => 'Secrétariat'];
     if (!$secretariat) $onglets['sauvegarde'] = 'Sauvegarde';
     $onglets['instructeurs'] = 'Instructeurs (' . count($groupe['instructeurs']) . ')';
@@ -1480,6 +1506,29 @@ ob_start();
         <?php foreach ($groupe['instructeurs'] as $i): ?><li><?= h($i) ?></li><?php endforeach ?>
       </ul>
       <?php if (!$secretariat): ?>
+      <div class="instr-droite">
+      <?php $exp = json_lire('expediteurs.json')[$g] ?? null; $exp_mail = norm_email($exp['email'] ?? '');
+            $exp_absent = $exp_mail !== '' && !in_array($exp_mail, array_map('norm_email', $groupe['instructeurs']), true); ?>
+      <form class="expediteur" method="post" action="<?= h(url_tableau() . '?g=' . $g) ?>">
+        <input type="hidden" name="action" value="expediteur"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+        <h3>Instructeur qui envoie les messages au candidat</h3>
+        <p class="doux"><span class="commun"><?= ICONE_ALERTE ?>réglage commun au lycée</span> Nom affiché au candidat sur les messages
+          envoyés par le script : transfert vers votre lycée, liste supplémentaire, diffusion, doublon. Pour qu’aucun nom n’apparaisse,
+          choisissez une adresse de service (ex. ats-ville@…) ajoutée comme instructeur sur la plateforme. « Automatique » : l’instructeur
+          qui a pris la décision, sinon le premier du groupe. Les messages écrits sur la plateforme restent signés par leur auteur.</p>
+        <?php if (($_GET['expediteur'] ?? '') === 'enregistre'): ?><p class="message">Expéditeur des messages enregistré pour <?= h($groupe['label']) ?>.</p><?php endif ?>
+        <?php if ($exp_absent): ?><p class="message erreur"><?= h($exp_mail) ?> n’est plus instructeur du lycée : les messages partent en mode automatique. Choisissez un autre expéditeur.</p><?php endif ?>
+        <p class="envoi">
+          <select name="expediteur" aria-label="Instructeur qui envoie les messages au candidat">
+            <option value=""<?= $exp_mail === '' || $exp_absent ? ' selected' : '' ?>>Automatique (auteur de l’action)</option>
+            <?php foreach ($groupe['instructeurs'] as $i): ?>
+            <option value="<?= h($i) ?>"<?= norm_email($i) === $exp_mail ? ' selected' : '' ?>><?= h($i) ?></option>
+            <?php endforeach ?>
+          </select>
+          <button type="submit">Enregistrer</button>
+        </p>
+        <?php if ($exp && !$exp_absent): ?><p class="doux">Choisi par <?= h($exp['par']) ?> le <?= h(date('d/m/Y', strtotime($exp['le']))) ?>.</p><?php endif ?>
+      </form>
       <div class="contacter">
         <h3>Contacter un collègue d’un autre lycée</h3>
         <p class="doux">Seuls apparaissent les collègues qui l’ont accepté dans « Vos réglages ».
@@ -1505,6 +1554,7 @@ ob_start();
         <p class="doux collegues" data-groupe="<?= $n ?>" hidden>Aucun collègue de ce lycée n’accepte encore d’être contacté.</p>
         <?php endif ?>
         <?php endforeach ?>
+      </div>
       </div>
       <?php endif ?>
       </div>
