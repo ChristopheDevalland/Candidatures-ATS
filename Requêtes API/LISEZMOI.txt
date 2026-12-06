@@ -220,8 +220,14 @@ en instruction, accepté, refusé, LS, sans suite). Le parcours est reconstitué
 l'API (réaffectations et décisions). La LS est notée quand le script voit le label
 sur un dossier refusé (la plateforme ne la garde pas après le transfert).
 Seuls les dossiers modifiés sont relus, avec une relecture complète par jour qui
-retire aussi les dossiers supprimés. Contient des données personnelles : à
-supprimer à la fin de la campagne (règle de purge à définir).
+retire aussi les dossiers supprimés. Contient des données personnelles.
+Purge (06/12/2026, engagement du cadre juridique de la démarche) : à la relecture
+complète du jour, un dossier terminé (accepté, refusé, sans suite) non modifié sur
+la plateforme depuis 365 jours (douze mois, choix du 06/12/2026) est retiré du registre, ainsi que ses clés « n°|groupe »
+dans echanges.json, concertations.json et lus.json ; une ligne « Purge du registre »
+est écrite au journal. Seul son numéro reste ('purges' : {n°: date}) pour qu'il ne
+soit pas relu ; s'il est modifié plus tard sur la plateforme, il revient. Les dossiers
+purgés disparaissent du tableau de bord, des statistiques et de pieces.php.
 Réaffectation à la main sur la plateforme : un groupe quitté sans décision a le
 statut « Réaffecté » (plus « En instruction ») ; s'il n'est aucun des vœux du
 candidat, le dossier n'est pas montré à ce lycée. Un dossier en construction ou en

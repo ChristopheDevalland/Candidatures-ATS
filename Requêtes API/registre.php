@@ -17,6 +17,12 @@
 //
 // Mise à jour : seulement les dossiers modifiés depuis le passage précédent, et une
 // relecture complète par jour (qui retire aussi les dossiers supprimés).
+//
+// Purge (cadre juridique de la démarche : copies de travail effacées douze mois après la fin de
+// l'examen) : un dossier terminé (accepté, refusé, classé sans suite) et non modifié sur la
+// plateforme depuis PURGE_REGISTRE_JOURS est retiré du registre, avec ses échanges, sa
+// concertation et ses marques « lu ». Seul son numéro est gardé ('purges' : {n°: date}) pour
+// qu'il ne soit pas relu ; s'il est modifié plus tard (repassé en instruction…), il revient.
 // ============================================================
 
 function fichier_registre() {
@@ -25,7 +31,7 @@ function fichier_registre() {
 }
 
 function lire_registre() {
-    $vide = ['maj' => '', 'complet' => '', 'groupes' => [], 'dossiers' => [], 'ls' => []];
+    $vide = ['maj' => '', 'complet' => '', 'groupes' => [], 'dossiers' => [], 'ls' => [], 'purges' => []];
     $f = fichier_registre();
     $data = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
     return is_array($data) ? $data + $vide : $vide;
@@ -146,7 +152,9 @@ function parcours_dossier($d, $voeux, $marques_ls) {
 // Met le registre à jour. Appelé au début de chaque passage complet, AVANT les
 // transferts : il voit ainsi le label « LS » des dossiers refusés avant son remplacement.
 // Version du contenu : l'augmenter force une relecture complète au passage suivant
-const VERSION_REGISTRE = 5;   // 2 : dossiers en construction, date de dépôt, passage actuel ; 3 : annotations ; 4 : titres de champs_recap renommés ; 5 : statut « reaffecte »
+const VERSION_REGISTRE = 5;
+const PURGE_REGISTRE_JOURS = 365;   // douze mois (dossier de mars : rentrée de septembre et au-delà)
+const ETATS_TERMINES = ['accepte', 'refuse', 'sans_suite'];   // 2 : dossiers en construction, date de dépôt, passage actuel ; 3 : annotations ; 4 : titres de champs_recap renommés ; 5 : statut « reaffecte »
 
 function maj_registre() {
     global $config;
@@ -170,6 +178,11 @@ function maj_registre() {
     foreach ($liste as $d) {
         $num = (int)$d['number'];
         $vus[$num] = true;
+        // Dossier purgé : ignoré, sauf s'il a été modifié sur la plateforme depuis la purge
+        if (isset($data['purges'][$num])) {
+            if (strtotime($d['dateDerniereModification']) <= strtotime($data['purges'][$num])) continue;
+            unset($data['purges'][$num]);
+        }
         $valeurs = [];
         foreach ($d['champs'] as $c) $valeurs[norm($c['label'])] = trim((string)$c['stringValue']);
         $voeux = array_map(fn($l) => $valeurs[norm($l)] ?? '', $config['champs_voeux']);
@@ -225,6 +238,8 @@ function maj_registre() {
     if ($complet) {
         foreach (array_keys($data['dossiers']) as $num) if (!isset($vus[$num])) unset($data['dossiers'][$num]);
         foreach (array_keys($data['ls']) as $num) if (!isset($vus[$num])) unset($data['ls'][$num]);
+        foreach (array_keys($data['purges']) as $num) if (!isset($vus[$num])) unset($data['purges'][$num]);
+        purger_registre($data);
         $data['complet'] = date('Y-m-d');
     }
     // Les diffusions peuvent changer sans que le dossier soit modifié
@@ -244,4 +259,41 @@ function maj_registre() {
     $data['maj'] = $debut;
     $data['version'] = VERSION_REGISTRE;
     ecrire_registre($data);
+}
+
+// Retire du registre les dossiers terminés et inchangés depuis PURGE_REGISTRE_JOURS (appelée une
+// fois par jour, à la relecture complète), puis leurs traces dans les fichiers du tableau de bord.
+function purger_registre(&$data) {
+    $limite = time() - PURGE_REGISTRE_JOURS * 86400;
+    $purges = [];
+    foreach ($data['dossiers'] as $num => $d) {
+        $modifie = strtotime((string)($d['modifie'] ?? ''));
+        if (in_array($d['etat'], ETATS_TERMINES, true) && $modifie && $modifie < $limite) $purges[] = (int)$num;
+    }
+    if (!$purges) return;
+    $maintenant = date('c');
+    foreach ($purges as $num) {
+        unset($data['dossiers'][$num], $data['ls'][$num]);
+        $data['purges'][$num] = $maintenant;
+    }
+    ksort($data['purges']);
+
+    // Clés « n°|groupe » des échanges, de la concertation et des marques « lu »
+    $a_retirer = array_flip($purges);
+    $du_dossier = fn($cle) => isset($a_retirer[(int)explode('|', (string)$cle)[0]]);
+    foreach (['echanges.json', 'concertations.json'] as $f) {
+        if (is_file(fichier_donnees($f))) json_modifier($f, function (&$x) use ($du_dossier) {
+            foreach (array_keys($x) as $cle) if ($du_dossier($cle)) unset($x[$cle]);
+        });
+    }
+    if (is_file(fichier_donnees('lus.json'))) json_modifier('lus.json', function (&$x) use ($du_dossier) {
+        foreach ($x as $email => $cles) {
+            foreach (array_keys($cles) as $cle) if ($du_dossier($cle)) unset($x[$email][$cle]);
+            if (!$x[$email]) unset($x[$email]);
+        }
+    });
+    if (function_exists('journal')) {
+        journal('Purge du registre : ' . count($purges) . ' dossier(s) terminé(s) et inchangé(s) depuis plus de '
+              . PURGE_REGISTRE_JOURS . ' jours retiré(s) (n° ' . implode(', ', $purges) . ')');
+    }
 }
