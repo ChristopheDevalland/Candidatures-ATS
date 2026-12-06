@@ -244,7 +244,9 @@ chacun active lui-même ses e-mails ;
 durée de connexion : fermeture du navigateur, 1, 7 ou 30 jours), dossiers que le
 groupe a eus en instruction ou a décidés avec SA décision seulement, ou qui sont
 actuellement chez lui (y compris en construction), dossiers
-diffusés encore refusés. Tri en cliquant sur les titres de colonnes.
+diffusés encore refusés (colonne « Vœux refusés » : la ville de chaque ATS, le nom complet
+au survol ; nom complet si la ville compte plusieurs ATS, comme Paris ; les exports gardent
+les noms complets). Tri en cliquant sur les titres de colonnes.
 Présentation (« style 2 », 02/12/2026) : bandeau bleu pétrole, statuts en pastilles de
 couleur, ligne de synthèse (nombre de dossiers par statut) au-dessus du tableau, surlignage
 qui glisse d'une ligne à l'autre au survol, petites animations (supprimées si le système

@@ -94,7 +94,7 @@ const STYLE = <<<'CSS'
   --fond:#eef3f6;--surface:#fff;--texte:#16222c;--doux:#56656f;--ligne:#d3dde4;--accent:#0a6a86;
   --bandeau:#0c4a5e;--bandeau-texte:#fff;--bandeau-doux:#b9d6e0;--entete:#e6eef2;
   /* Première ligne des trois encadrés : orangé (réglages), vert sauge (dossiers du lycée), mauve (diffusés) */
-  --entete-reglages:#fcdcc0;--entete-dossiers:#d1e7cc;--entete-diffuses:#e9d6ee;
+  --entete-reglages:#d1e7cc;--entete-dossiers:#d1e7cc;--entete-diffuses:#fcdcc0;
   --ok:#17703a;--ok-fond:#dff2e6;--non:#b42318;--non-fond:#fce6e3;--ls:#8f5300;--ls-fond:#fbedd5;
   --encours:#1857b6;--encours-fond:#e1ebfb;--constr:#5d4a9e;--constr-fond:#ece8f8;--gris:#5b6670;--gris-fond:#e9edf0;
   /* Graphiques de « Mes statistiques » : bleu = vous ; orange, violet, vert, vert d'eau, jaune ; gris = les autres */
@@ -119,7 +119,7 @@ const STYLE = <<<'CSS'
   --police:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root{--fond:#0e1519;--surface:#151f25;--texte:#e3eaee;--doux:#9aabb6;--ligne:#2a3943;
   --accent:#5ec3df;--bandeau:#0a3846;--bandeau-texte:#f1f7f9;--bandeau-doux:#93bccb;--entete:#1a2830;
-  --entete-reglages:#45290f;--entete-dossiers:#1d3a22;--entete-diffuses:#3a2640;
+  --entete-reglages:#1d3a22;--entete-dossiers:#1d3a22;--entete-diffuses:#45290f;
   --ok:#7fd69c;--ok-fond:#163524;--non:#ff9c90;--non-fond:#3d1a17;--ls:#f6be6b;--ls-fond:#3a2a10;
   --encours:#91b8ff;--encours-fond:#1a2a47;--constr:#c3b5f5;--constr-fond:#2a2445;--gris:#a7b2ba;--gris-fond:#252f36;
   --st-vous:#3987e5;--st-orange:#d95926;--st-violet:#9085e9;--st-vert:#0ca30c;--st-aqua:#199e70;--st-jaune:#c98500;--st-gris:#6b6a64;--st-bulle:#0b0b0a;--st-bulle-texte:#f7f6f2;--st-bulle-bord:#4a4944;
@@ -688,6 +688,18 @@ usort($lignes, fn($a, $b) => strcmp(cle_date(date_passage($b['d'], $b['p'])), cl
 // Dossiers diffusés à tous et encore refusés (un dossier diffusé puis accepté n'y figure plus)
 $diffuses = array_filter($registre['dossiers'], fn($d) => !empty($d['diffusion']) && $d['etat'] === 'refuse');
 uasort($diffuses, fn($a, $b) => strcmp($b['diffusion'], $a['diffusion']));
+
+// Vœux refusés des diffusés : la ville seule (libellé « VILLE - Lycée … »), le libellé complet en bulle d'aide.
+// Une ville qui a plusieurs ATS dans le registre (ex. PARIS) garde le libellé complet pour rester sans ambiguïté.
+function ville_ats($label) {
+    $p = preg_split('/\s+[-–]\s+/u', trim($label), 2);
+    return count($p) === 2 ? $p[0] : trim($label);
+}
+$villes_ats = array_count_values(array_map(fn($g) => mb_strtolower(ville_ats($g['label'] ?? ''), 'UTF-8'), $registre['groupes'] ?? []));
+function voeux_refuses_courts($voeux) {
+    global $villes_ats;
+    return implode(' ; ', array_map(fn($v) => ($villes_ats[mb_strtolower(ville_ats($v), 'UTF-8')] ?? 1) > 1 ? $v : ville_ats($v), $voeux));
+}
 
 $titres_infos = array_keys($config['champs_recap'] ?? []);
 
@@ -1816,7 +1828,8 @@ ob_start();
         <td class="nom"><?= h($d['nom']) ?></td>
         <td><?= h($d['prenom']) ?></td>
         <?php foreach ($titres_infos as $t): ?><td><?= h($d['infos'][$t] ?? '') ?></td><?php endforeach ?>
-        <td><?= h(implode(' ; ', array_unique(array_filter($d['voeux'])))) ?></td>
+        <?php $vr = array_unique(array_filter($d['voeux'])) ?>
+        <td title="<?= h(implode("\n", $vr)) ?>"><?= h(voeux_refuses_courts($vr)) ?></td>
         <td class="annot"><?= h($d['annot_diffusion'] ?? '') ?></td>
         <td class="date" data-tri="<?= h(cle_date($d['diffusion'])) ?>"><?= h(date_fr($d['diffusion'])) ?></td>
       </tr>
