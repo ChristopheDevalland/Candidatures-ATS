@@ -365,6 +365,9 @@ adresse de service (ats-ville@…), l'ajoute comme instructeur de son groupe sur
 utilise aussi ce compte pour écrire au candidat depuis la plateforme (ces messages-là restent signés par leur auteur).
 Adresse choisie retirée du groupe : messages en mode automatique, avertissement dans l'onglet et ligne « à vérifier »
 au journal (donc alerte, une fois).
+Autogestion des instructeurs activée sur la démarche (avec adresses d'un autre domaine) : chaque lycée ajoute
+lui-même son adresse de service, et devient responsable des comptes qu'il ajoute (accès complet aux dossiers et aux
+données personnelles des candidats ; préférer une boîte institutionnelle, la retirer quand elle ne sert plus).
 Onglet « Mes statistiques » (05/12/2026, instructeurs seulement ; statistiques.php, à placer à côté de
 tableau.php) : le lycée affiché comparé aux autres, calculé à chaque affichage à partir de dossiers.json
 (doublons classés sans suite exclus). Six graphiques SVG, valeurs au survol dans une bulle noire avec
