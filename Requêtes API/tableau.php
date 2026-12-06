@@ -264,7 +264,7 @@ section.reglages{margin-top:1.5em;background:var(--surface);border-radius:var(--
 .reglages ul.liste li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .instr-colonnes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:1.2em 2.5em;align-items:start}
 .contacter h3,.expediteur h3{font:var(--g-semi) var(--t-corps) var(--police);margin:0}
-.instr-droite{display:grid;grid-template-columns:minmax(0,1fr);gap:1.6em;min-width:0}
+.instr-gauche{display:grid;grid-template-columns:minmax(0,1fr);gap:1.6em;min-width:0}
 .expediteur p.doux{margin:.2em 0 .7em}
 .expediteur .commun{margin:0 .4em 0 0}
 .expediteur select{flex:1 1 16em;max-width:100%;min-width:0}
@@ -1533,11 +1533,11 @@ ob_start();
         (ou en le demandant à l’administrateur de la démarche).<?php endif ?>
         Un instructeur ajouté ou retiré sur la plateforme l’est aussi ici en quelques minutes, au passage suivant du script.</p>
       <div class="instr-colonnes">
+      <div class="instr-gauche">
       <ul class="liste">
         <?php foreach ($groupe['instructeurs'] as $i): ?><li><?= h($i) ?></li><?php endforeach ?>
       </ul>
       <?php if (!$secretariat): ?>
-      <div class="instr-droite">
       <?php $exp = json_lire('expediteurs.json')[$g] ?? null; $exp_mail = norm_email($exp['email'] ?? '');
             $exp_absent = $exp_mail !== '' && !in_array($exp_mail, array_map('norm_email', $groupe['instructeurs']), true); ?>
       <form class="expediteur" method="post" action="<?= h(url_tableau() . '?g=' . $g) ?>">
@@ -1560,6 +1560,9 @@ ob_start();
         </p>
         <?php if ($exp && !$exp_absent): ?><p class="doux">Choisi par <?= h($exp['par']) ?> le <?= h(date('d/m/Y', strtotime($exp['le']))) ?>.</p><?php endif ?>
       </form>
+      <?php endif ?>
+      </div>
+      <?php if (!$secretariat): ?>
       <div class="contacter">
         <h3>Contacter un collègue d’un autre lycée</h3>
         <p class="doux">Seuls apparaissent les collègues qui l’ont accepté dans « Vos réglages ».
@@ -1585,7 +1588,6 @@ ob_start();
         <p class="doux collegues" data-groupe="<?= $n ?>" hidden>Aucun collègue de ce lycée n’accepte encore d’être contacté.</p>
         <?php endif ?>
         <?php endforeach ?>
-      </div>
       </div>
       <?php endif ?>
       </div>

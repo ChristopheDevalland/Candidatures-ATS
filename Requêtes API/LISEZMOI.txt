@@ -374,7 +374,7 @@ Contacter un collègue d'un autre lycée (05/12/2026, instructeurs seulement, pa
 des collègues qui ont dit oui, bouton « Copier » et lien « Écrire » (mailto). Seules ces adresses sont envoyées
 à la page. L'API ne permet pas d'écrire à un instructeur : le message part de la boîte de l'expéditeur.
 Instructeur qui envoie les messages au candidat (06/12/2026, instructeurs seulement) : onglet « Instructeurs »,
-au-dessus de « Contacter un collègue ». Réglage COMMUN AU LYCÉE (expediteurs.json, {groupe: {email, par, le}},
+colonne de gauche, sous la liste des instructeurs (« Contacter un collègue » à droite). Réglage COMMUN AU LYCÉE (expediteurs.json, {groupe: {email, par, le}},
 noté au journal). Par défaut « Automatique » : l'auteur de l'action (instructeur qui a refusé), sinon le premier
 instructeur du groupe, comme avant. Sinon, tous les messages AU CANDIDAT envoyés par le script pour ce lycée partent
 au nom de l'instructeur choisi (expediteur_message() de webhook.php) : transfert vers ce lycée (réglage du lycée
