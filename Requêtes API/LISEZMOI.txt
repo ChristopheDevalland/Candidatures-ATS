@@ -36,6 +36,13 @@ Fichiers à déployer (les seuls) :
 Le dossier Archives/ contient les anciennes versions (doublons seuls en PHP,
 version Python abandonnée). Elles ne servent plus : webhook.php fait tout.
 
+Dépôt GitHub : https://github.com/ChristopheDevalland/Candidatures-ATS
+  Les sources y sont publiées (dépôt public). config.php n'y est PAS (il contient
+  le jeton, le code secret et le mot de passe SMTP) : le dépôt fournit à la place
+  config.exemple.php, la même configuration avec des valeurs fictives, à copier en
+  config.php puis à remplir. Aucune donnée (fichiers .json, .txt, journal,
+  sauvegardes) n'est versée.
+
 
 CE QUE FAIT LE SCRIPT
 ---------------------
@@ -139,7 +146,7 @@ INSTALLATION
 1. Dans la démarche : créer les labels « LS » et « En LS ailleurs » (ou
    reporter d'autres noms dans config.php). Aucun groupe « diffusion » n'est
    nécessaire.
-2. Remplir config.php : jeton d'API (droits en écriture), numéro de la démarche,
+2. Remplir config.php (à partir de config.exemple.php si l'on part du dépôt GitHub) : jeton d'API (droits en écriture), numéro de la démarche,
    code secret long et aléatoire. Relire les messages au candidat
    (message_doublon, message_transfert, message_diffusion, message_ls).
    Chaque groupe d'instructeurs doit contenir au moins un instructeur.
