@@ -174,13 +174,13 @@ button.discret:hover{background:var(--survol)}
 .envoi input[type=email]{flex:1 1 16em;width:auto}
 
 /* Réglages et groupe : un encadré de relief 1 à onglets (sans JavaScript : panneaux les uns sous les autres) */
-section.reglages{margin-top:1.5em;background:var(--surface);border-radius:var(--r-conteneur);padding:1em 1.2em;
+section.reglages{margin-top:1.5em;background:var(--surface);border-radius:0;padding:1em 1.2em;
   box-shadow:var(--relief-1);min-width:0}
 .reglages h2{margin-bottom:.4em}
 .rg-panneau+.rg-panneau{margin-top:1.4em}
 .reglages.avec-onglets .rg-panneau{margin-top:0}
 .reglages.avec-onglets .rg-panneau>h2{display:none}   /* le titre est celui de l'onglet */
-.reglages .onglets{margin:-1em -1.2em 1em;padding:0 1.2em;background:var(--entete-reglages);border-radius:var(--r-conteneur) var(--r-conteneur) 0 0;
+.reglages .onglets{margin:-1em -1.2em 1em;padding:0 1.2em;background:var(--entete-reglages);border-radius:0;
   overflow-x:auto;scrollbar-width:none}
 .reglages .onglets::-webkit-scrollbar{display:none}
 .reglages .onglets button{white-space:nowrap;flex:none;min-height:0;height:2rem;color:color-mix(in srgb,var(--texte) 80%,transparent)}
@@ -306,7 +306,7 @@ section.reglages{margin-top:1.5em;background:var(--surface);border-radius:var(--
 .synthese b{font-weight:var(--g-gras);font-variant-numeric:tabular-nums}
 
 /* Tableaux : relief 1, pas de zébrage ni de survol par ligne (le surlignage glisse, voir .survol) */
-.defil{position:relative;overflow-x:auto;background:var(--surface);border-radius:var(--r-conteneur);box-shadow:var(--relief-1)}
+.defil{position:relative;overflow-x:auto;background:var(--surface);border-radius:0;box-shadow:var(--relief-1)}
 table{position:relative;z-index:1;border-collapse:collapse;width:100%;font:var(--t-corps) var(--police)}
 th,td{text-align:left;padding:.5em .75em;vertical-align:top}
 td{border-top:1px solid color-mix(in srgb,var(--ligne) 70%,transparent)}
