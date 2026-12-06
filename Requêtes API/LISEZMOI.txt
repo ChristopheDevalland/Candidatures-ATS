@@ -276,12 +276,12 @@ La page lit dossiers.json et n'interroge pas la plateforme : un nouvel instructe
 peut se connecter après le passage suivant de webhook.php (5 minutes au plus).
 Haut de page : titre ('titre_tableau'), adresse de
 l'instructeur et « Se déconnecter », menu des lycées ; puis un encadré à onglets (04/12/2026) :
-« Vos réglages » (ouvert par défaut), « Instructeurs (N) » (liste gérée sur demarche.numerique.gouv.fr,
+« Mes réglages » (ouvert par défaut), « Instructeurs (N) » (liste gérée sur demarche.numerique.gouv.fr,
 lien), « Mes statistiques » et « Sauvegarde » (rappel de sauvegarde) pour les instructeurs seulement,
 « Secrétariat », « Admin » pour les administrateurs (ordre fixé le 06/12/2026).
 L'explication de chaque onglet est en tête de l'onglet. Après un formulaire, la page rouvre son
 onglet (confirmation à l'intérieur) ; sinon le dernier onglet choisi (sessionStorage
-« ats-onglet-reglages », gardé à l'actualisation). Pastille rouge sur « Vos réglages » si la
+« ats-onglet-reglages », gardé à l'actualisation). Pastille rouge sur « Mes réglages » si la
 fréquence est « jamais », orange sur « Sauvegarde » si le bandeau de rappel est affiché.
 Flèches gauche/droite entre les onglets ; sur téléphone la barre défile. Changement de hauteur
 animé (160 à 320 ms, fondu du panneau ; rien si « moins d'animations » est demandé). Sans JavaScript : les
@@ -370,7 +370,7 @@ onglet « Sauvegarde » de l'encadré des réglages) : les deux nombres et une c
 tout instructeur du lycée peut le changer (noté au journal, « modifié le … par … » affiché).
 Valeurs par défaut : 'rappel_sauvegarde_dossiers' (10) et 'rappel_sauvegarde_jours' (14) de config.php.
 Contacter un collègue d'un autre lycée (05/12/2026, instructeurs seulement, pas le secrétariat) : dans
-« Vos réglages », « Acceptez-vous d'être contacté par des collègues d'autres lycées ? » (Non par défaut ; clé
+« Mes réglages », « Acceptez-vous d'être contacté par des collègues d'autres lycées ? » (Non par défaut ; clé
 'contact' de preferences.json). Onglet « Instructeurs » : colonne à droite, liste des lycées puis nom et adresse
 des collègues qui ont dit oui, bouton « Copier » et lien « Écrire » (mailto). Seules ces adresses sont envoyées
 à la page. L'API ne permet pas d'écrire à un instructeur : le message part de la boîte de l'expéditeur.

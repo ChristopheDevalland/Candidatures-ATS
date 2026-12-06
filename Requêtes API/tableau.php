@@ -763,7 +763,7 @@ if ($action === 'secretariat') {
              . "Vous y trouverez les dossiers de candidature du lycée, les décisions et les pièces des dossiers. "
              . "Pour vous connecter, saisissez votre adresse sur cette page : un lien de connexion vous sera envoyé.\n"
              . url_tableau() . "\n\nPour recevoir un e-mail à chaque acceptation, refus ou mise en liste supplémentaire (ou un "
-             . "récapitulatif), choisissez la fréquence dans « Vos réglages » : aucun e-mail n'est envoyé tant que "
+             . "récapitulatif), choisissez la fréquence dans « Mes réglages » : aucun e-mail n'est envoyé tant que "
              . "vous ne l'avez pas activé.\n\nMessage automatique – candidatures en CPGE ATS\n";
     $test = ($config['notifications_test'] ?? $config['recap_test'] ?? false) ? trim($config['email_alerte'] ?? '') : '';
     $envois = [[$alerte, $sujet, $corps]];
@@ -1392,7 +1392,7 @@ ob_start();
   <p class="message">E-mail envoyé aux instructeurs de <?= h($groupe['label']) ?> pour le dossier n° <?= (int)$retour ?>.</p>
   <?php endif ?>
   <?php
-    // Encadré à onglets : Vos réglages, Secrétariat, Sauvegarde (instructeurs), Instructeurs.
+    // Encadré à onglets : Mes réglages, Secrétariat, Sauvegarde (instructeurs), Instructeurs.
     // Après un formulaire, la page rouvre l'onglet du formulaire envoyé (sinon : dernier onglet choisi).
     $retour_secretariat = (string)($_GET['secretariat'] ?? '');
     $onglet_retour = !empty($_GET['enregistre']) ? 'vous'
@@ -1400,9 +1400,9 @@ ob_start();
                    : (($_GET['rappel'] ?? '') === 'enregistre' ? 'sauvegarde'
                    : (($_GET['expediteur'] ?? '') === 'enregistre' ? 'instructeurs'
                    : (isset($_GET['email_test']) || isset($_GET['passage']) ? 'admin' : ''))));
-    // Ordre des onglets (choisi par Chris le 06/12/2026) : Vos réglages, Instructeurs, Mes statistiques, Sauvegarde,
+    // Ordre des onglets (choisi par Chris le 06/12/2026) : Mes réglages, Instructeurs, Mes statistiques, Sauvegarde,
     // Secrétariat, Admin ; le secrétariat n'a ni statistiques ni sauvegarde
-    $onglets = ['vous' => 'Vos réglages', 'instructeurs' => 'Instructeurs (' . count($groupe['instructeurs']) . ')'];
+    $onglets = ['vous' => 'Mes réglages', 'instructeurs' => 'Instructeurs (' . count($groupe['instructeurs']) . ')'];
     if (!$secretariat) {
         // Mes statistiques (instructeurs) : le lycée comparé aux autres, autres lycées anonymes
         require_once __DIR__ . '/statistiques.php';
@@ -1429,7 +1429,7 @@ ob_start();
     </div>
 
     <div class="rg-panneau" id="rg-vous" role="tabpanel" aria-labelledby="rg-onglet-vous">
-      <h2>Vos réglages</h2>
+      <h2>Mes réglages</h2>
       <p class="doux explication">Ces réglages sont les vôtres, pour tous vos lycées. Récapitulatifs envoyés vers
         <?= h(heure_quotidien()) ?> (par semaine : le <?= h(JOURS[jour_hebdomadaire()]) ?> ; par mois : le 1er),
         seulement s’il y a du nouveau. « Jamais » (au départ) : vous ne recevez aucun e-mail, le tableau de bord reste à jour.
@@ -1567,7 +1567,7 @@ ob_start();
       <?php if (!$secretariat): ?>
       <div class="contacter">
         <h3>Contacter un collègue d’un autre lycée</h3>
-        <p class="doux">Seuls apparaissent les collègues qui l’ont accepté dans « Vos réglages ».
+        <p class="doux">Seuls apparaissent les collègues qui l’ont accepté dans « Mes réglages ».
           Vous-même : <?= $prefs['contact'] ? 'vous acceptez d’être contacté.' : 'vous n’acceptez pas d’être contacté.' ?></p>
         <label>Lycée
           <select id="choix-collegues">
@@ -1902,7 +1902,7 @@ if (frequence) frequence.addEventListener('change', () => frequence.classList.to
 
 // ---------- Encadré des réglages : onglets ----------
 // Onglet ouvert : celui du formulaire qu'on vient d'envoyer, sinon le dernier choisi (sessionStorage,
-// gardé à l'actualisation automatique), sinon « Vos réglages ». Flèches gauche/droite entre les onglets.
+// gardé à l'actualisation automatique), sinon « Mes réglages ». Flèches gauche/droite entre les onglets.
 const reglages = document.getElementById('reglages');
 const barreReglages = document.getElementById('rg-onglets');
 if (reglages && barreReglages) {
@@ -1969,7 +1969,7 @@ if (reglages && barreReglages) {
     ev.preventDefault();
     ouvrirReglage(boutons[j].dataset.onglet, true, true);
   });
-  // Pastille rouge de « Vos réglages » : suit le choix « jamais » avant même l'enregistrement
+  // Pastille rouge de « Mes réglages » : suit le choix « jamais » avant même l'enregistrement
   const pastilleVous = barreReglages.querySelector('[data-onglet=vous] .pastille-onglet');
   if (frequence && pastilleVous) frequence.addEventListener('change', () => {
     const jamais = frequence.value === 'jamais';
