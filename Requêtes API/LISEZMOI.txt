@@ -229,6 +229,10 @@ les échanges, concertations et marques « lu » d'un dossier ni visible ni à l
 sont effacés (ceux d'un dossier à la corbeille sont gardés : il peut être restauré ;
 restauré, il revient au plus tard à la relecture complète suivante). Si ces listes ne
 peuvent être lues, une ligne « à vérifier » est écrite et le passage continue.
+Limite : une démarche EN TEST remise à zéro par la plateforme (modification de la
+démarche, du cadre juridique…) détruit ses dossiers sans les inscrire dans ces listes.
+Ils restent alors au tableau de bord jusqu'à la relecture complète du lendemain, ou
+jusqu'au bouton « Relecture complète » de l'onglet Admin (webhook.php?cle=…&relecture=1).
 Purge (06/12/2026, engagement du cadre juridique de la démarche) : à la relecture
 complète du jour, un dossier terminé (accepté, refusé, sans suite) non modifié sur
 la plateforme depuis 365 jours (douze mois, choix du 06/12/2026) est retiré du registre, ainsi que ses clés « n°|groupe »
@@ -421,6 +425,9 @@ CSRF). tableau.php appelle lui-même webhook.php?cle=… (adresse déduite de ur
 navigateur) et attend « Terminé. » (290 s au plus). Le verrou de webhook.php fait attendre la fin d'un passage du
 cron déjà en cours. Résultat (durée ou erreur) affiché dans l'onglet et noté au journal. Utile juste après l'ajout
 d'un instructeur sur la plateforme : il peut se connecter aussitôt.
+Bouton « Relecture complète » (06/12/2026), à côté : même passage avec relecture=1 -> relecture complète du
+registre tout de suite (comme au premier passage du jour) ; retire les dossiers qui n'existent plus sur la
+plateforme, par exemple après la remise à zéro d'une démarche en test.
 Export : à côté du titre de chaque tableau, « tableur (.ods) » ou « CSV » (séparateur
 « ; », UTF-8, ouvrable dans Excel). Mêmes colonnes que la page, dont « Aperçu » :
 lien « Ouvrir » vers pieces.php (adresse en clair dans le CSV) ; dates en vraies dates dans le .ods. Le fichier est

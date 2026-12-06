@@ -164,6 +164,7 @@ button{padding:0 1em;border:1px solid var(--accent);background:var(--accent);col
 button:active{transform:scale(.97)}
 button.discret{background:transparent;color:var(--accent);min-height:var(--h-compact);padding:0 .8em;font-weight:var(--g-normal)}
 button.discret:hover{background:var(--survol)}
+#form-passage button.discret{min-height:var(--h)}
 
 /* Pages de connexion */
 .carte{width:min(34em,calc(100% - 32px));margin:4em auto;padding:1.5em;background:var(--surface);border-radius:var(--r-conteneur);
@@ -642,7 +643,7 @@ if ($action === 'email_test') {
 // Passage du script lancé à la main (administrateurs) : attend la fin, puis rouvre l'onglet Admin
 if ($action === 'passage') {
     if (!$admin) page('Accès refusé', '<div class="carte"><p>Réservé aux administrateurs.</p></div>', 403);
-    $r = admin_passage($email);
+    $r = admin_passage($email, ($_POST['relecture'] ?? '') === '1');
     rediriger(['g' => $g, 'passage' => $r['ok'] ? 'ok' : 'echec', 'duree' => $r['duree']]);
 }
 
@@ -1597,7 +1598,9 @@ ob_start();
       <h3>Passage du script</h3>
       <p class="doux">Lance tout de suite un passage complet, sans attendre le cron : relecture des dossiers et des instructeurs
         (un instructeur ajouté sur la plateforme peut se connecter aussitôt après), doublons, transferts, e-mails. Si le cron est
-        déjà en train de passer, celui-ci attend qu’il ait fini. Compter de quelques secondes à quelques minutes.</p>
+        déjà en train de passer, celui-ci attend qu’il ait fini. Compter de quelques secondes à quelques minutes.
+        « Relecture complète » relit en plus tous les dossiers (comme chaque jour au premier passage) et retire du tableau de
+        bord ceux qui n’existent plus sur la plateforme : utile après une remise à zéro de la démarche en test.</p>
       <?php if (($_GET['passage'] ?? '') === 'ok'): ?>
       <p class="message">Passage terminé en <?= (int)($_GET['duree'] ?? 0) ?> s. Ses lignes sont dans le journal ci-dessous.</p>
       <?php elseif (($_GET['passage'] ?? '') === 'echec'):
@@ -1607,7 +1610,8 @@ ob_start();
       <?php endif ?>
       <form method="post" action="<?= h(url_tableau() . '?g=' . $g) ?>" id="form-passage">
         <input type="hidden" name="action" value="passage"><input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-        <button type="submit">Lancer un passage maintenant</button>
+        <p class="envoi"><button type="submit">Lancer un passage maintenant</button>
+          <button type="submit" name="relecture" value="1" class="discret">Relecture complète</button></p>
       </form>
       <h3>Suivi des lycées</h3>
       <p class="doux">Instructeurs sans les administrateurs. « Connectés » : au moins une connexion au tableau de bord (notées
@@ -1919,9 +1923,13 @@ if (reglages && barreReglages) {
   ouvrirReglage(depart || 'vous');
   // Onglet Admin : bouton de passage désactivé pendant l'attente (pas de second passage par double clic)
   const formPassage = document.getElementById('form-passage');
-  if (formPassage) formPassage.addEventListener('submit', () => {
-    const b = formPassage.querySelector('button');
-    setTimeout(() => { b.disabled = true; b.textContent = 'Passage en cours… (ne pas fermer la page)'; }, 0);
+  if (formPassage) formPassage.addEventListener('submit', ev => {
+    const b = ev.submitter || formPassage.querySelector('button');
+    // Désactivés après l'envoi (setTimeout) : le nom et la valeur du bouton cliqué partent avec le formulaire
+    setTimeout(() => {
+      for (const x of formPassage.querySelectorAll('button')) x.disabled = true;
+      b.textContent = (b.name === 'relecture' ? 'Relecture' : 'Passage') + ' en cours… (ne pas fermer la page)';
+    }, 0);
   });
   // Onglet Admin : dernières lignes du journal ou anomalies seulement
   for (const r of document.querySelectorAll('input[name=journal-vue]')) {

@@ -90,6 +90,9 @@ $affichage = ($etat_recu === '');
 // Lignes du journal sur la page seulement avec &detail=1 (elles contiennent des
 // noms et des e-mails, qu'un service comme cron-job.org n'a pas à recevoir)
 $detail = $affichage && (($_GET['detail'] ?? '') === '1');
+// &relecture=1 : relecture complète du registre tout de suite (bouton de l'onglet Admin du tableau de bord),
+// au lieu d'attendre celle du lendemain (dossiers détruits sans trace dans l'API, ex. démarche en test remise à zéro)
+$relecture = $affichage && (($_GET['relecture'] ?? '') === '1');
 
 if ($affichage) {
     if (PHP_SAPI !== 'cli') header('Content-Type: text/plain; charset=utf-8');
@@ -753,7 +756,7 @@ try {
         // Registre AVANT les transferts (il doit voir le label « LS » avant son remplacement).
         // Une panne du registre ne doit pas bloquer les transferts.
         try {
-            maj_registre();
+            maj_registre($relecture);
         } catch (Throwable $e) {
             journal("ERREUR registre des dossiers (dossiers.json) : " . $e->getMessage());
         }

@@ -207,11 +207,12 @@ const VERSION_REGISTRE = 5;
 const PURGE_REGISTRE_JOURS = 365;   // douze mois (dossier de mars : rentrée de septembre et au-delà)
 const ETATS_TERMINES = ['accepte', 'refuse', 'sans_suite'];   // 2 : dossiers en construction, date de dépôt, passage actuel ; 3 : annotations ; 4 : titres de champs_recap renommés ; 5 : statut « reaffecte »
 
-function maj_registre() {
+// $forcer_complet : relecture complète demandée à la main (onglet Admin, webhook.php?…&relecture=1)
+function maj_registre($forcer_complet = false) {
     global $config;
     $data = lire_registre();
     // Relecture complète une fois par jour, et après un changement de version du registre
-    $complet = $data['complet'] !== date('Y-m-d') || $data['maj'] === ''
+    $complet = $forcer_complet || $data['complet'] !== date('Y-m-d') || $data['maj'] === ''
             || ($data['version'] ?? 1) < VERSION_REGISTRE;
     // Marge de 10 minutes : un dossier modifié pendant le passage précédent est relu
     $depuis = $complet ? null : date('c', strtotime($data['maj']) - 600);

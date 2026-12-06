@@ -284,10 +284,12 @@ function admin_email_test($email) {
 // webhook.php prend un verrou : si le cron est en train de passer, ce passage commence après lui.
 // Renvoie ['ok' => bool, 'duree' => secondes, 'erreur' => texte]. Noté au journal.
 const ADMIN_PASSAGE_DELAI = 290;
-function admin_passage($email) {
+// $relecture : relecture complète du registre (retire les dossiers qui n'existent plus sur la plateforme).
+function admin_passage($email, $relecture = false) {
     global $config;
     @set_time_limit(ADMIN_PASSAGE_DELAI + 30);
-    $url = preg_replace('~/[^/]*$~', '/webhook.php', url_tableau()) . '?cle=' . rawurlencode($config['cle_secrete']);
+    $url = preg_replace('~/[^/]*$~', '/webhook.php', url_tableau()) . '?cle=' . rawurlencode($config['cle_secrete'])
+         . ($relecture ? '&relecture=1' : '');
     $debut = microtime(true);
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -304,8 +306,9 @@ function admin_passage($email) {
     $ok = $reponse !== false && $code === 200 && strpos($reponse, 'Terminé.') !== false;
     $erreur = $ok ? '' : ($reponse === false ? "pas de réponse ($err)"
                          : ($code !== 200 ? "réponse HTTP $code" : 'passage interrompu avant la fin (voir les lignes précédentes du journal)'));
+    $quoi = $relecture ? 'passage avec relecture complète' : 'passage';
     file_put_contents($config['journal'], date('Y-m-d H:i:s') . '  ' . ($ok
-        ? "Tableau de bord : passage lancé à la main par $email, terminé en $duree s"
-        : "ERREUR tableau de bord : passage lancé à la main par $email non terminé après $duree s : $erreur") . "\n", FILE_APPEND);
+        ? "Tableau de bord : $quoi lancé à la main par $email, terminé en $duree s"
+        : "ERREUR tableau de bord : $quoi lancé à la main par $email non terminé après $duree s : $erreur") . "\n", FILE_APPEND);
     return ['ok' => $ok, 'duree' => $duree, 'erreur' => $erreur];
 }
