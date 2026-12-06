@@ -1,0 +1,399 @@
+WEBHOOK « CANDIDATURE ATS » — demarche.numerique.gouv.fr
+=========================================================
+
+Fichiers à déployer (les seuls) :
+  Tous dans un sous-dossier du site, sur OVH /home/devallt/cmath/CandidaturesATS/
+  (adresse https://cmath.xyz/CandidaturesATS/...), sauf config.php.
+  webhook.php  -> dans ce sous-dossier
+  courriel.php -> à côté de webhook.php (envoi des e-mails : SMTP ou mail())
+  registre.php -> à côté de webhook.php (registre des dossiers dossiers.json,
+                  lu par le tableau de bord des lycées)
+  tableau.php  -> à côté de webhook.php (tableau de bord des lycées)
+  session.php  -> à côté de webhook.php (connexion des instructeurs, commune à
+                  tableau.php et pieces.php ; réglages des instructeurs)
+  evenements.php -> à côté de webhook.php (e-mails aux instructeurs : acceptation,
+                  refus, LS, diffusion, selon la fréquence choisie par chacun)
+  pieces.php   -> à côté de webhook.php (page des pièces d'un dossier, ouverte
+                  depuis le tableau de bord ou les liens des e-mails, après connexion)
+  fiche.php    -> à côté de pieces.php (fiche de candidature d'une page, en PDF)
+  sauvegarde.php -> à côté de tableau.php (sauvegarde ZIP des dossiers d'un lycée)
+  pdf-lib.min.js, pdf.min.js, pdf.worker.min.js
+               -> à côté de pieces.php (bibliothèques libres utilisées par le
+                  bouton « Tout le dossier en un seul PDF » : pdf-lib 1.17.1,
+                  licence MIT ; PDF.js 4.10.38, licence Apache 2.0)
+  sw.js        -> à côté de pieces.php (donne au dossier assemblé une adresse
+                  terminée par « Candidature Prénom Nom.pdf », nom proposé à
+                  l'enregistrement ; sans lui, Firefox propose « document.pdf »)
+  config.php   -> à la RACINE de l'hébergement (/home/devallt/), DEUX niveaux
+                  au-dessus de webhook.php, hors du site (pas dans cmath/) :
+                  il contient le jeton et ne doit pas être visible sur le web.
+                  Le journal et les fichiers de mémoire (dossiers.json, diffusions.json,
+                  sessions.json, connexions.json, preferences.json, evenements.json, echanges.json,
+                  concertations.json, lus.json, secretariat.json, sauvegarde.lock, sauvegardes.json,
+                  emails_refus_envoyes.txt, alertes_envoyees.txt) vont à côté
+                  du journal ('journal' de config.php), eux aussi hors du site.
+
+Le dossier Archives/ contient les anciennes versions (doublons seuls en PHP,
+version Python abandonnée). Elles ne servent plus : webhook.php fait tout.
+
+
+CE QUE FAIT LE SCRIPT
+---------------------
+- Dépôt d'un dossier : recherche des doublons (même e-mail de compte ET même
+  nom et prénom de candidat, sans tenir compte des majuscules, accents, tirets).
+  Une personne qui dépose pour plusieurs candidats depuis son compte n'est donc
+  pas concernée. On garde le plus ancien ; les suivants reçoivent un message, passent en
+  instruction puis sont classés sans suite (sans notification automatique).
+- Refus d'un dossier : transfert au vœu suivant. Le dossier est repassé en
+  instruction SANS e-mail (au nom de l'instructeur qui a refusé), changé de
+  groupe, puis le candidat reçoit message_transfert, envoyé par un instructeur
+  du nouveau groupe. L'e-mail automatique « repassé en instruction » de la
+  démarche ne sert donc pas pour ces transferts.
+  Les vœux vides ou répétés sont sautés : un candidat qui demande deux fois le
+  même lycée n'y est refusé qu'une fois, le dossier passe au vœu différent suivant.
+  Après le dernier vœu, le dossier reste refusé (le dernier lycée le voit
+  toujours). Si le candidat a répondu « oui » à la diffusion, il reçoit
+  message_diffusion et son dossier est annoncé à tous les instructeurs.
+- Liste supplémentaire (label 'label_ls' posé avant le refus) : le candidat reçoit
+  d'abord message_ls (au nom de l'instructeur qui refuse : « placé en liste
+  supplémentaire au lycée X, vœu n° N »), puis message_transfert ou message_diffusion.
+  Aussi au dernier vœu. Sans la clé message_ls dans config.php, texte par défaut
+  (MESSAGE_LS_DEFAUT dans webhook.php).
+- E-mails aux instructeurs (evenements.php), sans aucun lien vers les dossiers :
+  seulement, à la fin, le lien du tableau de bord, où l'on se connecte pour ouvrir
+  les pièces. Événements :
+    acceptation -> instructeurs du lycée qui accepte (repérée dans le registre ;
+                   au tout premier passage, les acceptations existantes sont
+                   seulement mémorisées) ;
+    refus, LS   -> instructeurs du lycée qui refuse (candidat, e-mail, n° de
+                   dossier, vœu, date et auteur du refus, suite donnée) ; un seul
+                   par refus (mémoire : emails_refus_envoyes.txt) ;
+    diffusion   -> TOUS les instructeurs de la démarche : nom, prénom, bac,
+                   BTS/BUT, établissement d'origine ('champs_recap'), vœux refusés.
+                   Ces dossiers n'apparaissent dans les listes d'aucun lycée sur la
+                   plateforme : chacun étudie ou non le dossier depuis le tableau de
+                   bord et contacte le candidat hors plateforme. Mémoire :
+                   diffusions.json (données personnelles effacées six mois après
+                   l'annonce, numéro conservé).
+  Chaque instructeur choisit dans le tableau de bord : un e-mail par événement
+  (par défaut, envoyé en fin de passage, plusieurs événements du même passage
+  dans un seul e-mail), un récapitulatif par jour, par semaine (le jour
+  'jour_recap_hebdomadaire', lundi par défaut) ou par mois (le 1er), envoyé au
+  premier passage après 'heure_recap_quotidien' (18:00) et seulement s'il y a du
+  nouveau, ou jamais (événements abandonnés pour lui ; le tableau de bord reste à
+  jour). Après un passage à la semaine ou au mois, le premier récapitulatif part
+  à l'échéance suivante. Destinataires
+  en copie cachée (« À » : destinataires non révélés). File d'attente :
+  evenements.json, à côté du journal (un envoi échoué est retenté au passage suivant).
+  Mode test 'notifications_test' => true : tous ces e-mails partent seulement à
+  'email_alerte', tout de suite (réglages des instructeurs ignorés), chaque
+  événement indiquant ses destinataires prévus ; ils ne seront pas renvoyés aux
+  vrais destinataires ensuite. Le remettre à false pour la mise en service.
+  Réglage 'appliquer_email_notifications' : les e-mails ne partent que s'il est à true
+  ET 'appliquer_transfert' aussi.
+- Pièces d'un dossier (pieces.php) : liste des pièces à gauche
+  (fiche de candidature, formulaire PDF, puis pièces jointes), pièce choisie à droite dans le lecteur
+  PDF du navigateur, et bouton « Tout le dossier en un seul PDF » (assemblage
+  dans le navigateur ; les PDF protégés, fréquents pour les relevés de notes,
+  y sont insérés page par page en images). Les fichiers sont demandés à la
+  plateforme à chaque visite et relayés par pieces.php (le formulaire PDF de
+  la plateforme ne peut pas s'afficher dans une page d'un autre site) ; rien
+  n'est stocké sur OVH. Sur téléphone, « Ouvrir dans un nouvel onglet » est
+  souvent plus commode que le lecteur intégré. Connexion au tableau de bord
+  obligatoire (voir plus bas).
+  Fiche de candidature (fiche.php) : en tête de la liste, une page A4 sur le modèle
+  de la page 1 du dossier papier (dossier_candidature_ATS_2027_v0.pdf) : académie,
+  établissement, bac, BTS/BUT, identité, adresse, responsable légal, qualité demandée,
+  bourse, autres formations, date de dépôt, vœux avec la décision de chaque lycée, sa
+  date et la date de transfert (registre), choix de diffusion. Construite à chaque
+  ouverture (toujours à jour, rien n'est stocké) ; incluse dans « Tout le dossier ».
+- Liste supplémentaire : l'instructeur pose le label « LS » puis refuse.
+  L'e-mail indique « refusé avec mise en liste supplémentaire (LS) », puis le
+  script remplace « LS » par « En LS ailleurs » avant de passer au vœu suivant.
+- Le script agit toujours au nom des instructeurs concernés (celui qui a refusé,
+  un instructeur du groupe du dossier ou du nouveau groupe). Le compte de
+  l'administrateur n'a pas besoin d'être dans les groupes.
+- Lancé sans état (navigateur ou tâche planifiée, cron-job.org) : traitement complet sur toute
+  la démarche, doublons et refus.
+- Journal candidature_ats.log : une ligne identique à une ligne déjà présente
+  n'est pas réécrite (un dossier laissé refusé ou une anomalie en attente n'y
+  figure qu'une fois, pas toutes les 5 minutes) ; la ligne « Vérification
+  complète » n'est écrite que si le passage a quelque chose à dire ; les
+  lignes de plus de six mois sont effacées automatiquement.
+- En cas d'anomalie (ERREUR, « à vérifier à la main », groupe ou label
+  introuvable), un e-mail est envoyé à 'email_alerte' (config.php), une seule
+  fois par anomalie (mémoire : alertes_envoyees.txt, à côté du journal).
+- E-mails aux instructeurs (file evenements.json) : un e-mail qui n'a pas pu
+  partir reste dans la file et repart au passage suivant. Si le serveur d'envoi
+  est en panne passagère (code SMTP 4xx, ex. « 451 4.3.2 Internal server
+  error », connexion impossible, pas de réponse), le journal note seulement
+  « reporté » ; l'alerte ne part que si la panne dure plus d'une heure
+  (SMTP_DELAI_ALERTE, evenements.php). Un échec définitif (code 5xx, ex. mot
+  de passe refusé) donne une alerte tout de suite.
+- Les appels provoqués par ses propres actions sont ignorés ; un seul traitement
+  tourne à la fois ; sans le code secret, la page répond « Accès refusé ».
+
+
+INSTALLATION
+------------
+1. Dans la démarche : créer les labels « LS » et « En LS ailleurs » (ou
+   reporter d'autres noms dans config.php). Aucun groupe « diffusion » n'est
+   nécessaire.
+2. Remplir config.php : jeton d'API (droits en écriture), numéro de la démarche,
+   code secret long et aléatoire. Relire les messages au candidat
+   (message_doublon, message_transfert, message_diffusion, message_ls).
+   Chaque groupe d'instructeurs doit contenir au moins un instructeur.
+   Renseigner 'email_alerte' (et si possible 'email_expediteur', une adresse
+   du domaine, ex. alertes@cmath.xyz) pour être prévenu des anomalies.
+   'nom_expediteur' : nom affiché dans la messagerie (ex. « Candidatures ATS 2027 »).
+   Envoi par le serveur SMTP de l'académie (recommandé : les antispams académiques
+   filtrent les e-mails envoyés par OVH depuis cmath.xyz) : renseigner 'smtp_hote'
+   (smtp.ac-normandie.fr), 'smtp_port' (465), 'smtp_utilisateur', 'smtp_mot_de_passe'
+   et mettre l'adresse académique dans 'email_expediteur'. 'email_expediteur_ovh'
+   (adresse cmath.xyz) sert si l'on repasse par mail() : secours des e-mails d'alerte
+   quand le SMTP échoue, option &ovh=1 de test_email.php. Fichier courriel.php à
+   déposer à côté de webhook.php (il fait les envois).
+   L'adresse d'expédition doit être une vraie boîte (ou redirection), sinon les
+   réponses des destinataires reviennent en erreur.
+3. Déposer les fichiers par FTP (voir plus haut).
+4. Test : ouvrir https://votre-site.fr/CandidaturesATS/webhook.php?cle=VOTRE_CODE&detail=1
+   La page affiche « ok », le mode de chaque fonction, puis les lignes du
+   traitement (écrites aussi dans candidature_ats.log, à côté de config.php),
+   et « Terminé. ». Sans ligne entre les deux, il n'y avait rien à faire.
+   Sans &detail=1 (adresse donnée à cron-job.org), la page n'affiche que
+   « ok », le mode et « Terminé. » : ni nom ni e-mail de candidat.
+   Tant qu'une fonction est à false, elle ne modifie rien : le journal dit ce
+   qu'elle ferait, avec le préfixe [SIMULATION].
+5. Quand le journal est juste, passer à true, séparément :
+   'appliquer_doublon' (chasse aux doublons), 'appliquer_transfert'
+   (transferts, mise en diffusion et message au candidat) puis
+   'appliquer_email_notifications' (e-mails aux instructeurs). Vérifier 'url_pieces'
+   et 'url_tableau' (adresses de pieces.php et tableau.php).
+6. Lancement automatique : créer sur https://cron-job.org une tâche qui appelle
+   https://votre-site.fr/CandidaturesATS/webhook.php?cle=VOTRE_CODE toutes les 5 minutes.
+   Chaque passage relit toute la démarche (doublons et refus) : un passage
+   manqué est rattrapé par le suivant. cron-job.org ne connaît que cette
+   adresse ; config.php et le jeton restent hors de portée du web.
+
+Pourquoi pas le webhook de la démarche ? Le support (novembre 2026) indique
+que les webhooks sont dépréciés et ne les active plus ; il recommande
+d'interroger régulièrement la démarche par l'API (tâche planifiée). Le script
+accepte toujours un appel webhook, mais ce mode n'est plus utilisé.
+L'hébergement OVH Perso ne permet qu'une tâche planifiée par heure
+(espace client > hébergement > Plus > Tâches planifiées - Cron), d'où
+cron-job.org.
+
+En production (à faire) : une seconde tâche planifiée, sur une autre machine,
+surveillera celle de cron-job.org, prendra le relais et enverra une alerte
+en cas de panne.
+
+
+ATTENTION
+---------
+Prévenir les lycées : un dossier proposé à tous les lycées
+se traite hors plateforme (contact direct avec le candidat) ; sur la
+plateforme, il reste refusé.
+
+
+REGISTRE DES DOSSIERS (dossiers.json)
+-------------------------------------
+À chaque passage complet, avant les transferts, webhook.php met à jour
+dossiers.json (à côté du journal, hors du site) : pour chaque dossier déposé
+(en construction ou plus loin), le candidat, les informations de 'champs_recap', les vœux, l'état
+et le parcours (chaque groupe qui l'a eu, rang du vœu, date d'arrivée, décision :
+en instruction, accepté, refusé, LS, sans suite). Le parcours est reconstitué par
+l'API (réaffectations et décisions). La LS est notée quand le script voit le label
+sur un dossier refusé (la plateforme ne la garde pas après le transfert).
+Seuls les dossiers modifiés sont relus, avec une relecture complète par jour qui
+retire aussi les dossiers supprimés. Contient des données personnelles : à
+supprimer à la fin de la campagne (règle de purge à définir).
+Réaffectation à la main sur la plateforme : un groupe quitté sans décision a le
+statut « Réaffecté » (plus « En instruction ») ; s'il n'est aucun des vœux du
+candidat, le dossier n'est pas montré à ce lycée. Un dossier en construction ou en
+instruction dans un groupe qui n'est aucun de ses vœux est signalé une fois dans le
+journal (« à vérifier », donc alerte par e-mail) : le remettre dans le bon groupe.
+
+
+TABLEAU DE BORD DES LYCÉES (tableau.php)
+----------------------------------------
+Adresse unique pour tous : 'url_tableau' (https://cmath.xyz/CandidaturesATS/tableau.php).
+Connexion sans mot de passe : l'instructeur saisit son adresse e-mail ; si c'est
+celle d'un instructeur de la démarche (d'après dossiers.json), il reçoit un lien
+valable 15 minutes et une seule fois, qui mène à un bouton « Se connecter »
+(les antispams qui ouvrent les liens pour les analyser ne le consomment donc pas).
+La page répond pareil pour une adresse inconnue. Limites : 3 liens par adresse et
+20 par connexion internet par quart d'heure.
+Chacun voit seulement ses groupes ('tableau_admins' : tous les groupes) :
+instructeurs du groupe, ses réglages (fréquence des e-mails, « jamais » au départ, en rouge :
+chacun active lui-même ses e-mails ;
+durée de connexion : fermeture du navigateur, 1, 7 ou 30 jours), dossiers que le
+groupe a eus en instruction ou a décidés avec SA décision seulement, ou qui sont
+actuellement chez lui (y compris en construction), dossiers
+diffusés encore refusés. Tri en cliquant sur les titres de colonnes.
+Présentation (« style 2 », 02/12/2026) : bandeau bleu pétrole, statuts en pastilles de
+couleur, ligne de synthèse (nombre de dossiers par statut) au-dessus du tableau, surlignage
+qui glisse d'une ligne à l'autre au survol, petites animations (supprimées si le système
+demande moins d'animations). Mode sombre automatique. Les chartes essayées sont rangées dans
+« Chartes graphiques/ » (style 1, style 2) avec une maquette à lancer en local (serveur.py).
+La page lit dossiers.json et n'interroge pas la plateforme : un nouvel instructeur
+peut se connecter après le passage suivant de webhook.php (5 minutes au plus).
+Haut de page : titre ('titre_tableau'), adresse de
+l'instructeur et « Se déconnecter », menu des lycées ; puis un encadré à onglets (04/12/2026) :
+« Vos réglages » (ouvert par défaut), « Secrétariat », « Sauvegarde » (rappel de sauvegarde,
+instructeurs seulement), « Instructeurs (N) » (liste gérée sur demarche.numerique.gouv.fr, lien).
+L'explication de chaque onglet est en tête de l'onglet. Après un formulaire, la page rouvre son
+onglet (confirmation à l'intérieur) ; sinon le dernier onglet choisi (sessionStorage
+« ats-onglet-reglages », gardé à l'actualisation). Pastille rouge sur « Vos réglages » si la
+fréquence est « jamais », orange sur « Sauvegarde » si le bandeau de rappel est affiché.
+Flèches gauche/droite entre les onglets ; sur téléphone la barre défile. Changement de hauteur
+animé (160 à 320 ms, fondu du panneau ; rien si « moins d'animations » est demandé). Sans JavaScript : les
+panneaux s'affichent les uns sous les autres. Le n° de dossier mène au dossier sur la plateforme
+(page instructeur : seul le groupe qui a le dossier peut l'ouvrir) ; colonne
+« Aperçu » (2e, juste après le n°) : « Ouvrir » mène aux pièces (pieces.php). Un triangle ▲/▼ marque la colonne triée ; au départ, dates décroissantes dans les deux tableaux
+(dossiers du lycée : date de décision, sinon d'arrivée, sinon de dépôt ; exports et sauvegarde dans le même ordre).
+Colonne « Annotation » : annotation privée du vœu du lycée ('annotations_voeux' :
+« Vœu 1 », « Vœu 2 », « Vœu 3 ») ; pour les dossiers diffusés, 'annotation_diffusion'
+(« Diffusion à toutes les ATS »). Reprises du registre (mises à jour à chaque passage).
+Écriture depuis le tableau de bord (02/12/2026) : tant que le dossier est dans le lycée affiché
+(passage actuel, quel que soit son statut), un instructeur voit « Ajouter » (cellule vide) ou un
+crayon après le texte (y compris en construction, où la concertation n'existe pas : « pièce demandée
+au candidat le … »). Fenêtre à en-tête orange : « Attention, cette fenêtre ne doit pas servir à la concertation » ;
+l'annotation est enregistrée sur la plateforme (« Vœu N ») et visible des instructeurs du lycée,
+des lycées des vœux suivants si le dossier est refusé, et de tous les lycées en cas de diffusion
+(paragraphe en plus si c'est le dernier vœu distinct du candidat). Texte vide = annotation effacée ;
+2000 caractères au plus ; annotation « texte court » : retours à la ligne remplacés par « / ».
+Enregistrement : POST action=annotation (JSON) ; le serveur vérifie sur la plateforme que le dossier
+est toujours dans ce groupe, puis dossierModifierAnnotations au nom de l'instructeur connecté (le
+1er instructeur du groupe pour un administrateur) ; registre mis à jour aussitôt ; journal.
+Secrétariat : pas de colonne Annotation. Une fois le dossier transféré, l'annotation n'est plus modifiable ici.
+Fenêtre d'un dossier : pour un dossier en instruction dans le lycée affiché, « En instruction »
+est cliquable et ouvre une fenêtre à deux onglets :
+  1. Concertation (ouvert par défaut) : conversation façon SMS entre les instructeurs du lycée
+     (vos messages à droite, ceux des collègues à gauche, avec nom et date), zone de saisie et
+     flèche d'envoi (Ctrl+Entrée envoie aussi ; 4000 caractères au plus). Mise à jour toutes les
+     20 secondes tant que la fenêtre est ouverte. Rangée sur le serveur dans concertations.json,
+     une conversation par dossier ET par lycée : les autres lycées (vœux suivants compris) ne la
+     voient jamais, ni sur la plateforme ni dans le PDF du dossier. Le nom affiché est déduit de
+     l'adresse (prenom.nom@… -> Prénom Nom). Après la décision, la conversation reste consultable
+     en lecture seule : la décision (Accepté, Refusé, LS) devient cliquable, suivie d'une bulle.
+     Conversations sans nouveau message depuis 6 mois : effacées.
+  2. Discussion par e-mail : confirmation (« Non » par défaut) puis envoi tout de suite, sans
+     tenir compte de la fréquence choisie, d'un e-mail à tous les instructeurs du groupe : ligne
+     du tableau, lien vers la plateforme, lien vers les pièces, consigne « Répondre à tous ».
+     Instructeurs en destinataires visibles et en « Répondre à » (Reply-To). Envois notés dans
+     echanges.json, affichés sous le statut (« échanges par e-mail lancés le … ») ; un nouveau
+     clic rappelle l'envoi précédent. Mode test ('notifications_test') : seulement à 'email_alerte'.
+Secrétariat (02/12/2026) : onglet « Secrétariat », n'importe quel instructeur du lycée
+peut inscrire UNE adresse de secrétariat (gestion administrative : courriers d'acceptation, de
+refus, de LS), la remplacer ou la retirer. Adresse inconnue de la plateforme, rangée dans
+secretariat.json ({groupe: {email, par, le}}). Chaque changement : ligne au journal, e-mail à
+'email_alerte' et aux instructeurs du lycée (« si ce changement n'est pas voulu… »), et e-mail
+d'accueil à la nouvelle adresse (lien du tableau de bord). Mode test : tout part à 'email_alerte'.
+Une adresse déjà instructeur du lycée est refusée. Le secrétariat se connecte comme un
+instructeur (même formulaire, même lien) et voit le même tableau, sauf : ni concertation (la
+décision n'est pas cliquable, pas de pastille ni de compteur), ni e-mail d'échanges, ni colonne
+Annotation (écran et exports), ni tableau des dossiers diffusés (ni son export), ni lien vers la
+plateforme sur le n° (pas de compte). Le serveur refuse aussi ces actions. Dans pieces.php : les
+dossiers de son lycée seulement, sans le « Formulaire complet » de la plateforme (il contient les
+annotations privées et la messagerie) : fiche et pièces jointes, assemblage compris. E-mails :
+acceptation, refus et LS de son lycée, une fois activés dans ses réglages (pas la concertation ni la diffusion).
+Retrait : l'accès cesse au chargement suivant de la page. Les futurs boutons de sauvegarde des
+dossiers seront réservés aux instructeurs.
+Nouveaux messages de concertation :
+  - pastille rouge « 2 nouveaux » à côté du statut (bulle d'aide : nombre de messages, auteur,
+    date et début du dernier) ; grise avec le nombre de messages une fois lus. Lu = fenêtre
+    ouverte (lus.json, pour chaque instructeur) ; ses propres messages ne comptent pas ;
+  - au-dessus du tableau : « N dossiers avec de nouveaux messages », bouton « Les afficher en premier » ;
+  - titre de l'onglet du navigateur précédé du nombre de messages non lus : « (3) Tableau de bord… » ;
+  - e-mail aux instructeurs du lycée selon leur fréquence (sauf à l'auteur des nouveaux messages),
+    préparé par webhook.php au passage suivant (annoncer_concertations, file evenements.json),
+    avec le texte des nouveaux messages. Le tableau de bord, lui, les montre tout de suite.
+Année : $annee_demarche en haut de config.php, reprise dans le nom d'expéditeur,
+les messages aux candidats et 'titre_tableau'.
+Sauvegarde (02/12/2026, instructeurs seulement) : « Sauvegarder : tous les dossiers » à côté des
+liens d'export du tableau des dossiers. Fichier ZIP « <lycée> - AAAA-MM-JJ.zip » contenant liste.csv
+(colonnes de l'export + répertoire) et un répertoire par dossier ACCEPTÉ, REFUSÉ ou en LS par le lycée
+(« Accepté Prénom Nom », « Refusé … », « LS … » ; n° ajouté si deux candidats ont le même nom) avec :
+Fiche de candidature.pdf, Formulaire complet.pdf (PDF de la plateforme), chaque pièce jointe
+(« <rubrique> - <nom du fichier> ») et concertation.txt (messages de la concertation du lycée).
+erreurs.txt à la racine si des fichiers n'ont pas pu être récupérés. sauvegarde.php : le ZIP est
+envoyé au fil de l'eau (fichiers non compressés, sans l'extension zip de PHP) ; chaque fichier passe
+par un fichier temporaire effacé aussitôt : rien n'est conservé sur l'hébergement. Une seule
+sauvegarde à la fois sur le serveur (verrou sauvegarde.lock ; sinon page « sauvegarde en cours »).
+Début et fin (durée, taille, fichiers manquants, ou interruption) notés au journal.
+Peut durer plusieurs minutes : le téléchargement démarre tout de suite, sans pourcentage.
+Rappel de sauvegarde (04/12/2026) : une sauvegarde envoyée jusqu'au bout est notée dans
+sauvegardes.json (date, auteur, liste « n°|décision|date »). Un dossier décidé absent de la dernière
+sauvegarde, ou dont la décision a changé depuis, est « non sauvegardé ». Bandeau orange au-dessus du
+tableau (instructeurs seulement) quand au moins N dossiers ne sont pas sauvegardés, ou quand le plus
+ancien attend depuis au moins N jours : « Sauvegarder maintenant » ou « Plus tard » (masqué jusqu'à la
+fermeture de l'onglet, revient si le nombre change). Réglage COMMUN AU LYCÉE (bloc « Rappel de
+onglet « Sauvegarde » de l'encadré des réglages) : les deux nombres et une case « désactiver ce rappel » pour chacun ;
+tout instructeur du lycée peut le changer (noté au journal, « modifié le … par … » affiché).
+Valeurs par défaut : 'rappel_sauvegarde_dossiers' (10) et 'rappel_sauvegarde_jours' (14) de config.php.
+Contacter un collègue d'un autre lycée (05/12/2026, instructeurs seulement, pas le secrétariat) : dans
+« Vos réglages », « Acceptez-vous d'être contacté par des collègues d'autres lycées ? » (Non par défaut ; clé
+'contact' de preferences.json). Onglet « Instructeurs » : colonne à droite, liste des lycées puis nom et adresse
+des collègues qui ont dit oui, bouton « Copier » et lien « Écrire » (mailto). Seules ces adresses sont envoyées
+à la page. L'API ne permet pas d'écrire à un instructeur : le message part de la boîte de l'expéditeur.
+Onglet « Mes statistiques » (05/12/2026, instructeurs seulement ; statistiques.php, à placer à côté de
+tableau.php) : le lycée affiché comparé aux autres, calculé à chaque affichage à partir de dossiers.json
+(doublons classés sans suite exclus). Six graphiques SVG, valeurs au survol dans une bulle noire avec
+le rappel des couleurs : arrivée des candidatures (cumul hebdomadaire par date de dépôt ; médiane en orange,
+minimum et maximum en vert, moitié centrale en gris ; ces repères portent sur tous les lycées,
+le vôtre compris), candidatures reçues par lycée (rang, médiane de tous les lycées),
+rang de vœu (1, 2, 3), lycées demandés avec le vôtre (vœux seulement),
+position sur cinq indicateurs (candidatures, part en vœu 1, délai médian de décision, taux d'acceptation,
+dossiers en attente), devenir des candidats refusés. Confidentialité : autres lycées anonymes ; aucune
+proportion, aucun délai ni taux sous 5 dossiers (STATS_SEUIL) ; décisions des autres en proportions globales.
+Onglet « Admin » (05/12/2026, adresses de 'tableau_admins' seulement ; admin.php, à placer à côté de
+tableau.php) : rien ne s'y modifie (config.php se change par FTP). État du système avec voyants :
+dernier passage du cron (rouge au-delà de 15 min) et dernière relecture complète, panne SMTP en cours
+(evenements.json), e-mails en attente dans la file, interrupteurs 'appliquer_*', mode test
+'notifications_test' (orange tant qu'il vaut true). Pastille sur l'onglet si un voyant est orange ou rouge.
+Journal : les 200 dernières lignes ou les 100 dernières anomalies (ERREUR, ÉCHEC, « à vérifier »,
+« introuvable »), les plus récentes en haut. « Télécharger la sauvegarde du site » (?sauvegarde_site=1) :
+ZIP avec LISEZMOI.txt, scripts/ (tous les fichiers du répertoire des scripts) et donnees/ (config.php
+avec 'api_token' et 'smtp_mot_de_passe' masqués — non inclus si le masquage n'a pas pu être vérifié —,
+le journal, les fichiers .json et .txt du répertoire des données). Noté au journal.
+Suivi des lycées (05/12/2026, onglet Admin) : un tableau, une ligne par lycée : instructeurs connectés au
+moins une fois / total, instructeurs dont les e-mails sont activés (fréquence autre que « jamais ») / total
+(administrateurs exclus, ils sont dans tous les groupes), secrétariat inscrit, dossiers visibles par statut,
+date de la dernière sauvegarde ZIP et nombre de dossiers décidés non sauvegardés. Cliquer sur un lycée
+déplie ses instructeurs (dernière connexion, fréquence). En orange : à relancer. Connexions notées dans
+acces.json ({email: {premiere, derniere}}) à chaque connexion et au plus une fois par heure à l'affichage
+du tableau, depuis le 05/12/2026 (les connexions antérieures ne sont connues que par les sessions encore ouvertes).
+E-mail de test (05/12/2026, onglet Admin) : bouton « Envoyer un e-mail de test à <adresse connectée> » (POST
+action=email_test, CSRF). Composé et envoyé comme une notification (même expéditeur, destinataire en Cci, lien
+du tableau de bord, sans secours par mail()), par la voie de config.php (SMTP 'smtp_hote' ou mail() d'OVH).
+Résultat affiché dans l'onglet et noté au journal (ERREUR en cas d'échec, avec la réponse du serveur).
+Il remplace test_email.php, qui peut être retiré du serveur (ses options de diagnostic de l'antispam ne servent plus).
+Passage lancé à la main (05/12/2026, onglet Admin) : bouton « Lancer un passage maintenant » (POST action=passage,
+CSRF). tableau.php appelle lui-même webhook.php?cle=… (adresse déduite de url_tableau ; la clé ne passe pas par le
+navigateur) et attend « Terminé. » (290 s au plus). Le verrou de webhook.php fait attendre la fin d'un passage du
+cron déjà en cours. Résultat (durée ou erreur) affiché dans l'onglet et noté au journal. Utile juste après l'ajout
+d'un instructeur sur la plateforme : il peut se connecter aussitôt.
+Export : à côté du titre de chaque tableau, « tableur (.ods) » ou « CSV » (séparateur
+« ; », UTF-8, ouvrable dans Excel). Mêmes colonnes que la page, dont « Aperçu » :
+lien « Ouvrir » vers pieces.php (adresse en clair dans le CSV) ; dates en vraies dates dans le .ods. Le fichier est
+fabriqué à la demande (rien n'est stocké sur le serveur).
+À droite des liens d'export de chaque tableau : « Données mises à jour le … » (dernier passage
+de webhook.php). Actualisation automatique (02/12/2026, plus de lien « Actualiser ») : chaque minute
+quand l'onglet est visible, et aussitôt quand on y revient, la page demande ?g=N&maj=1 (réponse JSON :
+empreinte de ce qu'elle affiche + date). Même empreinte : seule la date change. Empreinte différente :
+la page se recharge, au même endroit et avec le même tri, sauf si l'utilisateur est occupé (fenêtre
+de concertation ouverte, champ en cours de saisie ou modifié, texte sélectionné, sauvegarde lancée) :
+elle réessaie la minute suivante. Connexion expirée : les vérifications s'arrêtent.
+Lien sur la plateforme : si 'annotation_tableau' est renseigné (« Tableau de bord ATS »)
+et qu'une annotation privée de ce nom (type « texte court ») existe dans la démarche,
+le script y écrit l'adresse du tableau de bord dans chaque dossier : les instructeurs
+la trouvent dans l'onglet « Annotations privées ». Écrite pour les dossiers nouveaux
+ou modifiés à chaque passage, et pour tous lors de la relecture complète quotidienne,
+seulement si la valeur diffère. Simulation tant que 'appliquer_annotation' est à false.
+Accès aux pièces (pieces.php?d=NUMÉRO) : la connexion du tableau de bord vaut aussi
+pour pieces.php. Sans connexion, la page renvoie au formulaire de connexion, et le
+lien reçu mène ensuite directement au dossier. Un instructeur n'ouvre que les dossiers
+qu'un de ses groupes a eus en instruction ou a décidés, ceux qui sont actuellement dans
+un de ses groupes (même en construction), et les dossiers diffusés à
+tous les lycées (encore refusés) ; sinon « Accès refusé ». Les anciennes clés
+'liens_valables_jusqu_au' et 'cle_liens' de config.php ne servent plus.

@@ -1,0 +1,38 @@
+# Dépôt des sources des automatisations « Candidature ATS ».
+# Principe : TOUT est ignoré, puis seules les sources sont autorisées une à une.
+# Un nouveau fichier n'est donc jamais versé par accident : il faut l'ajouter ici.
+
+/*
+!/.gitignore
+!/README.md
+
+# ---------- Sources du site (dossier Requêtes API) ----------
+!/Requêtes API/
+/Requêtes API/*
+!/Requêtes API/*.php
+!/Requêtes API/*.js
+!/Requêtes API/LISEZMOI.txt
+
+# JAMAIS : la vraie configuration (jeton de l'API, code secret, mot de passe SMTP, adresses)
+/Requêtes API/config.php
+# Obsolète (remplacé par l'e-mail de test de l'onglet Admin)
+/Requêtes API/test_email.php
+
+# ---------- Chartes graphiques (maquettes aux données fictives) ----------
+!/Requêtes API/Chartes graphiques/
+/Requêtes API/Chartes graphiques/*
+!/Requêtes API/Chartes graphiques/style 1/
+!/Requêtes API/Chartes graphiques/style 2/
+# « en-têtes pastel » : maquette faite avec de vrais numéros de dossier, non versée
+
+# ---------- Sécurité, quel que soit l'emplacement ----------
+*.json
+*.log
+*.zip
+*.csv
+*.odt
+*.docx
+config.php
+Jeton*.txt
+*.lock
+.~lock*

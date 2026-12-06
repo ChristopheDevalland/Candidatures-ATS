@@ -1,0 +1,166 @@
+/* Bandeau bleu pétrole en tête, page gris-bleu clair, cartes blanches ; couleur portée par les statuts (pastilles teintées) */
+:root{--fond:#eef3f6;--surface:#fff;--texte:#16222c;--doux:#56656f;--ligne:#d3dde4;--accent:#0a6a86;
+  --bandeau:#0c4a5e;--bandeau-texte:#fff;--bandeau-doux:#b9d6e0;--entete:#e2edf2;--zebre:#f7fafb;--survol:#eaf4f8;
+  --ok:#17703a;--ok-fond:#dff2e6;--non:#b42318;--non-fond:#fce6e3;--ls:#8f5300;--ls-fond:#fbedd5;
+  --encours:#1857b6;--encours-fond:#e1ebfb;--constr:#5d4a9e;--constr-fond:#ece8f8;--gris:#5b6670;--gris-fond:#e9edf0;
+  --ombre:0 1px 2px rgba(16,40,56,.06),0 2px 8px rgba(16,40,56,.05)}
+@media (prefers-color-scheme:dark){:root{--fond:#0e1519;--surface:#151f25;--texte:#e3eaee;--doux:#9aabb6;--ligne:#2a3943;
+  --accent:#5ec3df;--bandeau:#0a3846;--bandeau-texte:#f1f7f9;--bandeau-doux:#93bccb;--entete:#1b2a33;--zebre:#18232a;--survol:#1d3039;
+  --ok:#7fd69c;--ok-fond:#163524;--non:#ff9c90;--non-fond:#3d1a17;--ls:#f6be6b;--ls-fond:#3a2a10;
+  --encours:#91b8ff;--encours-fond:#1a2a47;--constr:#c3b5f5;--constr-fond:#2a2445;--gris:#a7b2ba;--gris-fond:#252f36;
+  --ombre:none;color-scheme:dark}}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;padding:0 0 3em;line-height:1.45;
+  color:var(--texte);background:var(--fond)}
+.interieur,main{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,th:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px}
+
+/* En-tête */
+header{background:var(--bandeau);color:var(--bandeau-texte)}
+header .interieur{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6em 2em;padding-block:1.1em}
+header h1{font-size:1.3em;margin:0;letter-spacing:.01em;text-wrap:balance}
+header .qui{font-size:.92em;color:var(--bandeau-doux)}
+header .qui strong{color:var(--bandeau-texte);font-weight:600}
+header .lycee{flex-basis:100%;display:flex;align-items:center;gap:.6em}
+header .lycee .etiquette{font-size:.75em;text-transform:uppercase;letter-spacing:.08em;color:var(--bandeau-doux)}
+header .lycee select,header .lycee strong{font-size:1.08em;font-weight:600}
+header .lycee select{background:rgba(255,255,255,.12);color:var(--bandeau-texte);border:1px solid rgba(255,255,255,.35);
+  padding:.35em .6em;border-radius:8px;max-width:100%}
+header .lycee select option{color:#16222c;background:#fff}
+header button.discret{color:var(--bandeau-texte);border-color:rgba(255,255,255,.45);margin-left:.6em}
+header button.discret:hover{background:rgba(255,255,255,.12)}
+
+h1{font-size:1.35em;margin:0}
+h2{font-size:1.12em;margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:.3em 1.2em}
+.titre-section{margin:2.2em 0 .7em}
+.doux{color:var(--doux);font-size:.92em}
+form.ligne{display:inline}
+
+/* Champs et boutons */
+input[type=email],select{font:inherit;padding:.4em .6em;border:1px solid var(--ligne);border-radius:8px;
+  background:var(--surface);color:var(--texte)}
+input[type=email]{width:min(100%,24em)}
+button{font:inherit;padding:.45em 1.1em;border:1px solid var(--accent);border-radius:8px;background:var(--accent);
+  color:var(--surface);cursor:pointer;font-weight:600}
+button:hover{filter:brightness(1.08)}
+button.discret{background:transparent;color:var(--accent);padding:.25em .8em;font-weight:500}
+button.discret:hover{background:var(--survol);filter:none}
+
+/* Pages de connexion */
+.carte{max-width:34em;margin:4em auto;padding:1.6em;background:var(--surface);border:1px solid var(--ligne);
+  border-top:5px solid var(--bandeau);border-radius:12px;box-shadow:var(--ombre)}
+.carte p{margin:.8em 0}
+
+/* Réglages et instructeurs */
+.colonnes{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;margin-top:1.6em}
+@media (max-width:760px){.colonnes{grid-template-columns:1fr}}
+.colonnes>section{background:var(--surface);border:1px solid var(--ligne);border-radius:12px;padding:1em 1.2em;
+  box-shadow:var(--ombre);min-width:0}
+.colonnes h2{font-size:.8em;text-transform:uppercase;letter-spacing:.08em;color:var(--doux);margin-bottom:.6em}
+.colonnes ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
+.colonnes li{display:flex;align-items:center;gap:.55em;overflow-wrap:anywhere}
+.colonnes li::before{content:"";flex:none;width:.5em;height:.5em;border-radius:50%;background:var(--accent)}
+.reglages form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.7em 1.2em}
+.reglages label{display:flex;flex-direction:column;gap:.2em;font-size:.9em;color:var(--doux)}
+.reglages label select{color:var(--texte);font-size:1.05em}
+.reglages .doux{flex-basis:100%;margin:.2em 0 0;font-size:.85em}
+
+/* Titre d'un tableau : export, mise à jour */
+.export,.maj{font-size:.8em;font-weight:normal;color:var(--doux)}
+.maj a{margin-left:.6em;text-decoration:none;white-space:nowrap;font-weight:600}
+.maj a:hover span{text-decoration:underline}
+.maj svg{width:1.15em;height:1.15em;vertical-align:-.25em;margin-right:.2em}
+.compte{display:inline-grid;place-items:center;min-width:1.8em;padding:0 .45em;border-radius:999px;font-size:.8em;
+  background:var(--bandeau);color:var(--bandeau-texte);font-variant-numeric:tabular-nums}
+
+/* Synthèse par statut */
+.synthese{display:flex;flex-wrap:wrap;gap:.45em;margin:0 0 .8em;padding:0;list-style:none}
+.synthese li{display:flex;align-items:baseline;gap:.4em;padding:.25em .75em;border-radius:999px;font-size:.88em;font-weight:600}
+.synthese b{font-size:1.15em;font-variant-numeric:tabular-nums}
+
+/* Tableaux */
+.defil{overflow-x:auto;background:var(--surface);border:1px solid var(--ligne);border-radius:12px;box-shadow:var(--ombre)}
+table{border-collapse:collapse;width:100%;font-size:.93em}
+th,td{text-align:left;padding:.55em .7em;border-bottom:1px solid var(--ligne);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+th{position:sticky;top:0;background:var(--entete);cursor:pointer;user-select:none;white-space:nowrap;
+  font-size:.8em;text-transform:uppercase;letter-spacing:.05em;color:var(--doux)}
+th:hover{color:var(--texte)}
+th[aria-sort]{color:var(--accent)}
+th[aria-sort=ascending]::after{content:" ▲"}
+th[aria-sort=descending]::after{content:" ▼"}
+tbody tr:nth-child(even){background:var(--zebre)}
+tbody tr:hover{background:var(--survol)}
+td.num,td.date{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.num a{font-weight:600}
+td.annot{white-space:pre-line;min-width:12em;max-width:28em;font-size:.95em}
+td.nom{font-weight:600}
+a.apercu{display:inline-flex;align-items:center;gap:.3em;padding:.15em .6em;border:1px solid var(--ligne);border-radius:999px;
+  text-decoration:none;font-size:.88em;font-weight:600;white-space:nowrap;background:var(--surface)}
+a.apercu:hover{border-color:var(--accent);background:var(--survol)}
+a.apercu svg{width:1em;height:1em}
+.rang{display:inline-block;padding:.05em .5em;border-radius:6px;background:var(--entete);font-weight:600;font-size:.9em}
+.vide{padding:1.2em;color:var(--doux)}
+
+/* Statuts : pastilles teintées */
+.statut{white-space:nowrap}
+.etat{display:inline-block;padding:.12em .7em;border-radius:999px;font-weight:600;font-size:.9em}
+.s-accepte .etat,.synthese .s-accepte{color:var(--ok);background:var(--ok-fond)}
+.s-refuse .etat,.synthese .s-refuse{color:var(--non);background:var(--non-fond)}
+.s-ls .etat,.synthese .s-ls{color:var(--ls);background:var(--ls-fond)}
+.s-en_instruction .etat,.synthese .s-en_instruction{color:var(--encours);background:var(--encours-fond)}
+.s-en_construction .etat,.synthese .s-en_construction{color:var(--constr);background:var(--constr-fond)}
+.s-sans_suite .etat,.synthese .s-sans_suite{color:var(--gris);background:var(--gris-fond)}
+button.etat{border:1px solid currentColor;cursor:pointer;font:inherit;font-weight:600;font-size:.9em}
+button.etat:hover{filter:none;box-shadow:0 0 0 3px var(--survol)}
+button.etat::after{content:" ›"}
+.lance{display:block;font-weight:normal;font-size:.8em;color:var(--doux);margin-top:.25em}
+.pastille{display:inline-flex;align-items:center;gap:.25em;margin-left:.45em;font-size:.82em;font-weight:600;
+  color:var(--doux);white-space:nowrap;vertical-align:middle}
+.pastille svg,.message svg{width:1.1em;height:1.1em;vertical-align:-.2em}
+.pastille.nouveau{color:var(--surface);background:var(--non);padding:.1em .55em;border-radius:999px}
+
+/* Messages */
+.message{padding:.7em 1em;border-radius:10px;background:var(--encours-fond);color:var(--texte);border:1px solid var(--ligne);
+  border-left:4px solid var(--encours)}
+.message.erreur{background:var(--non-fond);border-left-color:var(--non);color:var(--non)}
+.message.nouveaux{background:var(--non-fond);border-left-color:var(--non);margin:0 0 .8em}
+.message.nouveaux svg{color:var(--non)}
+main>.message{margin:1.2em 0 0}
+
+/* Fenêtre d'un dossier */
+dialog{width:min(44em,calc(100vw - 32px));max-height:calc(100vh - 32px);border:1px solid var(--ligne);border-radius:14px;
+  padding:0;background:var(--surface);color:var(--texte);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(8,30,40,.45)}
+.dd-entete{display:flex;justify-content:space-between;align-items:center;gap:1em;padding:.8em 1.1em;
+  background:var(--bandeau);color:var(--bandeau-texte)}
+button.fermer{background:none;border:0;color:var(--bandeau-texte);font-size:1.2em;padding:.1em .4em;opacity:.85}
+.onglets{display:flex;gap:.3em;padding:.5em 1.1em 0;border-bottom:1px solid var(--ligne);background:var(--entete)}
+.onglets button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--doux);
+  padding:.45em .8em;font-weight:500}
+.onglets button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.onglets[hidden]{display:none}
+dialog section{padding:1em 1.1em;overflow:auto}
+#panneau-concertation{display:flex;flex-direction:column;gap:.7em;min-height:0}
+dialog section[hidden],#panneau-concertation[hidden],.saisie[hidden]{display:none}
+.fil{display:flex;flex-direction:column;gap:.55em;height:min(50vh,26em);overflow-y:auto;padding:.8em;border-radius:12px;
+  background:var(--fond);border:1px solid var(--ligne)}
+.fil .vide{margin:auto;padding:0;text-align:center}
+.bulle{max-width:82%;padding:.5em .8em;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35}
+.bulle .qui{display:block;font-size:.75em;opacity:.85;margin-bottom:.2em}
+.bulle.moi{align-self:flex-end;background:var(--accent);color:var(--surface);border-bottom-right-radius:4px}
+.bulle.autre{align-self:flex-start;background:var(--surface);border:1px solid var(--ligne);border-bottom-left-radius:4px}
+.saisie{display:flex;gap:.5em;align-items:flex-end;margin:0}
+.saisie textarea{flex:1;font:inherit;padding:.55em .8em;border:1px solid var(--ligne);border-radius:18px;resize:vertical;
+  min-height:2.6em;max-height:30vh;background:var(--surface);color:var(--texte)}
+button.envoyer{width:2.6em;height:2.6em;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
+button.envoyer svg{width:1.3em;height:1.3em}
+button.envoyer:disabled{opacity:.5;cursor:wait}
+#dd-info{margin:0}
+#dd-info.erreur{color:var(--non)}
+dialog .boutons{display:flex;gap:.8em;justify-content:flex-end;margin-top:1.2em}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
