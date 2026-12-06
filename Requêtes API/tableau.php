@@ -697,9 +697,27 @@ function ville_ats($label) {
     return count($p) === 2 ? $p[0] : trim($label);
 }
 $villes_ats = array_count_values(array_map(fn($g) => mb_strtolower(ville_ats($g['label'] ?? ''), 'UTF-8'), $registre['groupes'] ?? []));
-function voeux_refuses_courts($voeux) {
+function nom_court_ats($v) {
     global $villes_ats;
-    return implode(' ; ', array_map(fn($v) => ($villes_ats[mb_strtolower(ville_ats($v), 'UTF-8')] ?? 1) > 1 ? $v : ville_ats($v), $voeux));
+    return ($villes_ats[mb_strtolower(ville_ats($v), 'UTF-8')] ?? 1) > 1 ? $v : ville_ats($v);
+}
+function voeux_refuses_courts($voeux) {
+    return implode(' ; ', array_map('nom_court_ats', $voeux));
+}
+// Annotation d'un dossier diffusé : celles que les lycées ont écrites pour leur vœu (« VILLE : texte », dans
+// l'ordre des vœux ; la fenêtre d'annotation annonce au dernier vœu qu'elle sera visible de tous les lycées),
+// puis l'annotation « Diffusion à toutes les ATS » de la plateforme. Une ligne par annotation.
+function annotations_diffuse($d) {
+    $lignes = [];
+    foreach ($d['annot_voeux'] ?? [] as $i => $texte) {
+        $texte = trim((string)$texte);
+        if ($texte === '') continue;
+        $v = trim((string)($d['voeux'][$i] ?? ''));
+        $lignes[] = ($v !== '' ? nom_court_ats($v) . ' : ' : '') . $texte;
+    }
+    $diff = trim((string)($d['annot_diffusion'] ?? ''));
+    if ($diff !== '') $lignes[] = $diff;
+    return implode("\n", $lignes);
 }
 
 $titres_infos = array_keys($config['champs_recap'] ?? []);
@@ -1098,7 +1116,7 @@ function texte_maj() {
     return 'Données mises à jour le ' . date('d/m/Y à H:i', strtotime($registre['maj'] ?: 'now'));
 }
 $signature = md5(json_encode([
-    $lignes, $secretariat ? [] : array_keys($diffuses), $secretariat ? [] : array_column($diffuses, 'annot_diffusion'),
+    $lignes, $secretariat ? [] : array_keys($diffuses), $secretariat ? [] : array_map('annotations_diffuse', $diffuses),
     $groupe['instructeurs'], $secretaire, $collegues, $secretariat ? null : (json_lire('expediteurs.json')[$g] ?? null),
     // rappel de sauvegarde (une sauvegarde faite dans un autre onglet fait disparaître le bandeau)
     $secretariat ? [] : [$sauvegarde_lycee, $rappel],
@@ -1237,7 +1255,7 @@ if (in_array($export, ['csv', 'ods'], true)) {
                   ['lien' => lien_pieces($d['numero']), 'texte' => 'Ouvrir'], $d['nom'], $d['prenom']];
             foreach ($titres_infos as $t) $l[] = $d['infos'][$t] ?? '';
             $l[] = implode(' ; ', array_unique(array_filter($d['voeux'])));
-            $l[] = $d['annot_diffusion'] ?? '';
+            $l[] = annotations_diffuse($d);
             $l[] = cellule_date($d['diffusion']);
             $sortie[] = $l;
         }
@@ -1834,7 +1852,7 @@ ob_start();
         <?php foreach ($titres_infos as $t): ?><td><?= h($d['infos'][$t] ?? '') ?></td><?php endforeach ?>
         <?php $vr = array_unique(array_filter($d['voeux'])) ?>
         <td title="<?= h(implode("\n", $vr)) ?>"><?= h(voeux_refuses_courts($vr)) ?></td>
-        <td class="annot"><?= h($d['annot_diffusion'] ?? '') ?></td>
+        <td class="annot"><?= h(annotations_diffuse($d)) ?></td>
         <td class="date" data-tri="<?= h(cle_date($d['diffusion'])) ?>"><?= h(date_fr($d['diffusion'])) ?></td>
       </tr>
     <?php endforeach ?>
