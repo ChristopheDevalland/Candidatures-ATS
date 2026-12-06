@@ -43,6 +43,14 @@ Dépôt GitHub : https://github.com/ChristopheDevalland/Candidatures-ATS
   config.php puis à remplir. Aucune donnée (fichiers .json, .txt, journal,
   sauvegardes) n'est versée.
 
+Licence : EUPL 1.2 (licence publique de l'Union européenne), © 2026 Christophe
+  Devalland. Texte dans le fichier LICENSE du dépôt ; version officielle française :
+  https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32017D0863
+  Le code peut être réutilisé, modifié et redistribué librement ; toute version
+  modifiée distribuée ou mise en ligne doit être publiée sous la même licence.
+  Les bibliothèques incluses gardent leur propre licence : pdf-lib (MIT) et
+  PDF.js (Apache 2.0).
+
 
 CE QUE FAIT LE SCRIPT
 ---------------------
