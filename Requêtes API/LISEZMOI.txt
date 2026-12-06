@@ -221,6 +221,14 @@ l'API (réaffectations et décisions). La LS est notée quand le script voit le 
 sur un dossier refusé (la plateforme ne la garde pas après le transfert).
 Seuls les dossiers modifiés sont relus, avec une relecture complète par jour qui
 retire aussi les dossiers supprimés. Contient des données personnelles.
+Dossiers supprimés ou mis à la corbeille sur la plateforme (06/12/2026) : l'API ne les
+liste plus ; à chaque passage, ses listes deletedDossiers et pendingDeletedDossiers
+(depuis le passage précédent) les retirent aussitôt du registre, donc du tableau de
+bord (ligne « Registre : dossier(s) supprimé(s)… » au journal). À la relecture complète,
+les échanges, concertations et marques « lu » d'un dossier ni visible ni à la corbeille
+sont effacés (ceux d'un dossier à la corbeille sont gardés : il peut être restauré ;
+restauré, il revient au plus tard à la relecture complète suivante). Si ces listes ne
+peuvent être lues, une ligne « à vérifier » est écrite et le passage continue.
 Purge (06/12/2026, engagement du cadre juridique de la démarche) : à la relecture
 complète du jour, un dossier terminé (accepté, refusé, sans suite) non modifié sur
 la plateforme depuis 365 jours (douze mois, choix du 06/12/2026) est retiré du registre, ainsi que ses clés « n°|groupe »

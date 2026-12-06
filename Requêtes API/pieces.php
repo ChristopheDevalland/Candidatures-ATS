@@ -172,8 +172,9 @@ $q = "query(\$n: Int!) { dossier(number: \$n) {
 } }";
 $res = api($q, ['n' => $num]);
 if (!$res || empty($res['dossier'])) {
-    page('Dossier indisponible', '<p>Le dossier n° ' . $num . ' est introuvable : il a peut-être été supprimé de la plateforme, '
-       . 'ou celle-ci ne répond pas. Réessayez plus tard.</p>', 404);
+    page('Dossier indisponible', '<p>Le dossier n° ' . $num . ' est introuvable sur la plateforme.</p>'
+       . '<p>S’il a été supprimé ou mis à la corbeille, il disparaîtra du tableau de bord dans quelques minutes, '
+       . 'au prochain passage du script. Sinon, la plateforme ne répond pas pour le moment : réessayez plus tard.</p>', 404);
 }
 $d = $res['dossier'];
 

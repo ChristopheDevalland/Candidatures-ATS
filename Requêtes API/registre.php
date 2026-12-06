@@ -17,6 +17,10 @@
 //
 // Mise à jour : seulement les dossiers modifiés depuis le passage précédent, et une
 // relecture complète par jour (qui retire aussi les dossiers supprimés).
+// Dossiers supprimés ou mis à la corbeille sur la plateforme : l'API ne les liste plus. À chaque
+// passage, les listes deletedDossiers et pendingDeletedDossiers (depuis le passage précédent) les
+// retirent aussitôt du registre. Leurs échanges, concertation et marques « lu » sont effacés à la
+// relecture complète, sauf s'ils sont encore à la corbeille (restauration possible).
 //
 // Purge (cadre juridique de la démarche : copies de travail effacées douze mois après la fin de
 // l'examen) : un dossier terminé (accepté, refusé, classé sans suite) et non modifié sur la
@@ -77,6 +81,53 @@ function dossiers_registre($depuis = null) {
         $after = $page['pageInfo']['endCursor'];
     } while ($page['pageInfo']['hasNextPage']);
     return $liste;
+}
+
+// Numéros des dossiers supprimés ('deletedDossiers') ou à la corbeille ('pendingDeletedDossiers'),
+// tous ou seulement depuis $depuis (ISO 8601)
+function numeros_supprimes($liste, $depuis = null) {
+    global $config;
+    $q = 'query($number: Int!, $after: String, $depuis: ISO8601DateTime) {
+      demarche(number: $number) {
+        ' . $liste . '(first: 100, after: $after, deletedSince: $depuis) {
+          pageInfo { hasNextPage endCursor }
+          nodes { number }
+        }
+      }
+    }';
+    $nums = [];
+    $after = null;
+    do {
+        $page = api($q, ['number' => (int)$config['demarche_number'], 'after' => $after, 'depuis' => $depuis])['demarche'][$liste];
+        foreach ($page['nodes'] as $n) $nums[(int)$n['number']] = true;
+        $after = $page['pageInfo']['endCursor'];
+    } while ($page['pageInfo']['hasNextPage']);
+    return $nums;
+}
+
+// Efface les traces des dossiers $garder(n°) === false dans les fichiers du tableau de bord
+// (clés « n°|groupe » de echanges.json, concertations.json, lus.json). Renvoie les n° effacés.
+function nettoyer_donnees_dossiers(callable $garder) {
+    $effaces = [];
+    $hors = function ($cle) use ($garder, &$effaces) {
+        $n = (int)explode('|', (string)$cle)[0];
+        if ($garder($n)) return false;
+        $effaces[$n] = true;
+        return true;
+    };
+    foreach (['echanges.json', 'concertations.json'] as $f) {
+        if (is_file(fichier_donnees($f))) json_modifier($f, function (&$x) use ($hors) {
+            foreach (array_keys($x) as $cle) if ($hors($cle)) unset($x[$cle]);
+        });
+    }
+    if (is_file(fichier_donnees('lus.json'))) json_modifier('lus.json', function (&$x) use ($hors) {
+        foreach ($x as $email => $cles) {
+            foreach (array_keys($cles) as $cle) if ($hors($cle)) unset($x[$email][$cle]);
+            if (!$x[$email]) unset($x[$email]);
+        }
+    });
+    ksort($effaces);
+    return array_keys($effaces);
 }
 
 // Parcours d'un dossier : liste des passages dans les groupes, dans l'ordre.
@@ -234,12 +285,44 @@ function maj_registre() {
         ];
     }
 
-    // Relecture complète : les dossiers absents ont été supprimés de la plateforme
+    // Supprimés ou mis à la corbeille depuis le passage précédent : retirés tout de suite
+    if (!$complet) {
+        try {
+            $partis = numeros_supprimes('deletedDossiers', $depuis) + numeros_supprimes('pendingDeletedDossiers', $depuis);
+        } catch (Throwable $e) {   // ne bloque pas le passage : la relecture complète du jour les retirera
+            $partis = [];
+            if (function_exists('journal')) journal('Liste des dossiers supprimés à vérifier (registre) : ' . $e->getMessage());
+        }
+        $retires = array_keys(array_intersect_key($partis, $data['dossiers']));
+        foreach ($retires as $num) unset($data['dossiers'][$num], $data['ls'][$num]);
+        if ($retires && function_exists('journal')) {
+            sort($retires);
+            journal('Registre : dossier(s) supprimé(s) ou mis à la corbeille sur la plateforme retiré(s) (n° '
+                  . implode(', ', $retires) . ')');
+        }
+    }
+
+    // Relecture complète : les dossiers absents ont été supprimés de la plateforme (ou mis à la corbeille)
     if ($complet) {
+        $absents = array_values(array_filter(array_keys($data['dossiers']), fn($num) => !isset($vus[$num])));
+        if ($absents && function_exists('journal')) {
+            journal('Registre : dossier(s) absent(s) de la plateforme retiré(s) (n° ' . implode(', ', $absents) . ')');
+        }
         foreach (array_keys($data['dossiers']) as $num) if (!isset($vus[$num])) unset($data['dossiers'][$num]);
         foreach (array_keys($data['ls']) as $num) if (!isset($vus[$num])) unset($data['ls'][$num]);
         foreach (array_keys($data['purges']) as $num) if (!isset($vus[$num])) unset($data['purges'][$num]);
         purger_registre($data);
+        // Traces orphelines (dossier ni sur la plateforme ni à la corbeille) : effacées
+        try {
+            $corbeille = numeros_supprimes('pendingDeletedDossiers');
+            $effaces = nettoyer_donnees_dossiers(fn($n) => isset($vus[$n]) || isset($corbeille[$n]));
+        } catch (Throwable $e) {   // corbeille inconnue : on n'efface rien
+            $effaces = [];
+            if (function_exists('journal')) journal('Dossiers à la corbeille à vérifier (registre) : ' . $e->getMessage());
+        }
+        if ($effaces && function_exists('journal')) {
+            journal('Échanges et concertations de dossier(s) supprimé(s) effacés (n° ' . implode(', ', $effaces) . ')');
+        }
         $data['complet'] = date('Y-m-d');
     }
     // Les diffusions peuvent changer sans que le dossier soit modifié
@@ -278,20 +361,9 @@ function purger_registre(&$data) {
     }
     ksort($data['purges']);
 
-    // Clés « n°|groupe » des échanges, de la concertation et des marques « lu »
+    // Échanges, concertation et marques « lu » des dossiers purgés
     $a_retirer = array_flip($purges);
-    $du_dossier = fn($cle) => isset($a_retirer[(int)explode('|', (string)$cle)[0]]);
-    foreach (['echanges.json', 'concertations.json'] as $f) {
-        if (is_file(fichier_donnees($f))) json_modifier($f, function (&$x) use ($du_dossier) {
-            foreach (array_keys($x) as $cle) if ($du_dossier($cle)) unset($x[$cle]);
-        });
-    }
-    if (is_file(fichier_donnees('lus.json'))) json_modifier('lus.json', function (&$x) use ($du_dossier) {
-        foreach ($x as $email => $cles) {
-            foreach (array_keys($cles) as $cle) if ($du_dossier($cle)) unset($x[$email][$cle]);
-            if (!$x[$email]) unset($x[$email]);
-        }
-    });
+    nettoyer_donnees_dossiers(fn($n) => !isset($a_retirer[$n]));
     if (function_exists('journal')) {
         journal('Purge du registre : ' . count($purges) . ' dossier(s) terminé(s) et inchangé(s) depuis plus de '
               . PURGE_REGISTRE_JOURS . ' jours retiré(s) (n° ' . implode(', ', $purges) . ')');
