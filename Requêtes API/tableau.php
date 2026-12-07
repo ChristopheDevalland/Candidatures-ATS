@@ -527,7 +527,7 @@ if ($action === 'demander') {
     if ($accepte) {
         $corps = "Bonjour,\n\n"
                . "Votre code de connexion au tableau de bord des candidatures en CPGE ATS :\n\n"
-               . '        ' . substr($code, 0, 3) . ' ' . substr($code, 3) . "\n\n"
+               . '        ' . $code . "\n\n"
                . "Saisissez-le sur la page où vous avez indiqué votre adresse. Il est valable 15 minutes, une seule fois.\n\n"
                . "Si vous n'avez rien demandé, ignorez cet e-mail : personne ne peut se connecter sans ce code.\n\n"
                . "Message automatique – candidatures en CPGE ATS\n";
