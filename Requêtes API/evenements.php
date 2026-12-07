@@ -260,7 +260,7 @@ function envoyer_evenements() {
             $groupes = array_unique(array_filter(array_map(fn($e) => $e['groupe'], $evts), fn($g) => $g !== null));
             $lien = url_tableau() . (count($groupes) === 1 ? '?g=' . reset($groupes) : '');
             $corps .= "Tableau de bord de votre lycée (dossiers, décisions, formulaires et pièces jointes) :\n$lien\n"
-                    . "Connexion par un lien envoyé à votre adresse. Vous pouvez y choisir de recevoir "
+                    . "Connexion par un code envoyé à votre adresse. Vous pouvez y choisir de recevoir "
                     . "un e-mail à chaque événement, un récapitulatif par jour, par semaine ou par mois, ou aucun e-mail.\n\n"
                     . "Message automatique – candidatures en CPGE ATS\n";
 

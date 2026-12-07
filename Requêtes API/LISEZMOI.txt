@@ -171,7 +171,7 @@ INSTALLATION
    Un e-mail envoyé par SMTP n'apparaît PAS dans les « Envoyés » de la boîte académique
    (seul un logiciel de messagerie y dépose sa copie). Depuis le 07/12/2026, chaque e-mail
    accepté par le serveur d'envoi est noté au journal : « E-mail envoyé (SMTP) : « objet » à …
-   ; en copie cachée à … (n) », sans le texte (pas de lien de connexion recopié). Ces lignes ne
+   ; en copie cachée à … (n) », sans le texte (pas de code de connexion recopié). Ces lignes ne
    sont jamais comptées comme anomalies dans l'onglet Admin. Un échec reste une ligne ERREUR.
    L'adresse d'expédition doit être une vraie boîte (ou redirection), sinon les
    réponses des destinataires reviennent en erreur.
@@ -256,11 +256,16 @@ TABLEAU DE BORD DES LYCÉES (tableau.php)
 ----------------------------------------
 Adresse unique pour tous : 'url_tableau' (https://cmath.xyz/CandidaturesATS/tableau.php).
 Connexion sans mot de passe : l'instructeur saisit son adresse e-mail ; si c'est
-celle d'un instructeur de la démarche (d'après dossiers.json), il reçoit un lien
-valable 15 minutes et une seule fois, qui mène à un bouton « Se connecter »
-(les antispams qui ouvrent les liens pour les analyser ne le consomment donc pas).
-La page répond pareil pour une adresse inconnue. Limites : 3 liens par adresse et
-20 par connexion internet par quart d'heure.
+celle d'un instructeur de la démarche (d'après dossiers.json), il reçoit un code
+à 6 chiffres (depuis le 07/12/2026 ; avant : un lien), valable 15 minutes, une seule
+fois, 5 essais au plus (CODE_ESSAIS), à saisir sur la page qui s'ouvre. L'e-mail ne
+contient aucun lien : l'antispam de l'académie de Lyon retenait l'e-mail du lien vers
+cmath.xyz. Code rangé haché (HMAC avec 'cle_secrete') dans connexions.json, une
+nouvelle demande remplace l'ancien code ; le code n'est pas dans l'objet (recopié au
+journal). La page répond pareil pour une adresse inconnue (un code est rangé, jamais
+envoyé : « Code incorrect » dans les deux cas). Limites : 3 codes par adresse et
+20 par connexion internet par quart d'heure. Un ancien lien ?connexion= renvoie
+vers la demande de code.
 Chacun voit seulement ses groupes ('tableau_admins' : tous les groupes) :
 instructeurs du groupe, ses réglages (fréquence des e-mails, « jamais » au départ, en rouge :
 chacun active lui-même ses e-mails ;
@@ -458,8 +463,8 @@ la trouvent dans l'onglet « Annotations privées ». Écrite pour les dossiers 
 ou modifiés à chaque passage, et pour tous lors de la relecture complète quotidienne,
 seulement si la valeur diffère. Simulation tant que 'appliquer_annotation' est à false.
 Accès aux pièces (pieces.php?d=NUMÉRO) : la connexion du tableau de bord vaut aussi
-pour pieces.php. Sans connexion, la page renvoie au formulaire de connexion, et le
-lien reçu mène ensuite directement au dossier. Un instructeur n'ouvre que les dossiers
+pour pieces.php. Sans connexion, la page renvoie au formulaire de connexion, et la
+saisie du code mène ensuite directement au dossier. Un instructeur n'ouvre que les dossiers
 qu'un de ses groupes a eus en instruction ou a décidés, ceux qui sont actuellement dans
 un de ses groupes (même en construction), et les dossiers diffusés à
 tous les lycées (encore refusés) ; sinon « Accès refusé ». Les anciennes clés

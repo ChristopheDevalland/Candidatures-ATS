@@ -5,9 +5,9 @@
 //   https://cmath.xyz/CandidaturesATS/tableau.php
 //
 // Connexion sans mot de passe : l'instructeur saisit son adresse e-mail ; si elle
-// est celle d'un instructeur de la démarche, il reçoit un lien de connexion valable
-// 15 minutes. Le lien mène à un bouton « Se connecter » (les antispams qui ouvrent
-// les liens des e-mails pour les analyser ne consomment donc pas le lien).
+// est celle d'un instructeur de la démarche, il reçoit un code à 6 chiffres valable
+// 15 minutes, à saisir sur la page (e-mail sans lien : les antispams académiques
+// retenaient les e-mails contenant un lien vers le site).
 // La connexion dure ce que l'instructeur a choisi dans ses réglages.
 //
 // Chacun ne voit que les groupes (lycées) dont il est instructeur sur la plateforme
@@ -19,7 +19,7 @@
 // (toutes les 5 minutes) : cette page n'interroge pas la plateforme.
 //
 // Fichiers à côté du journal (hors du site) : dossiers.json (lu), sessions.json,
-// connexions.json (liens envoyés), preferences.json (réglages des instructeurs),
+// connexions.json (codes envoyés), preferences.json (réglages des instructeurs),
 // echanges.json (e-mails « échanges entre instructeurs » envoyés depuis cette page).
 // Un dossier en instruction dans le lycée affiché : cliquer sur « En instruction » propose
 // d'écrire à tous les instructeurs du groupe pour en discuter (Répondre à tous).
@@ -29,7 +29,7 @@
 // colonne Annotation, sans dossiers diffusés, sans lien vers la plateforme ; dans pieces.php, sans le
 // formulaire de la plateforme. Chaque ajout ou retrait : ligne au journal et e-mail à email_alerte et au groupe.
 // La session (session.php) vaut aussi pour pieces.php, qui renvoie ici pour se connecter
-// (?d=NUMÉRO : après connexion, le lien reçu mène directement au dossier).
+// (?d=NUMÉRO : après connexion, on arrive directement au dossier).
 // ============================================================
 
 // config.php est deux niveaux plus haut : /home/devallt/config.php pour /home/devallt/cmath/CandidaturesATS/
@@ -38,7 +38,8 @@ require __DIR__ . '/courriel.php';
 require __DIR__ . '/registre.php';
 require __DIR__ . '/session.php';
 
-const VALIDITE_LIEN = 900;                 // lien de connexion : 15 minutes
+const VALIDITE_LIEN = 900;                 // code de connexion : 15 minutes
+const CODE_ESSAIS = 5;                     // essais au plus pour un code
 const STATUTS = [
     'en_instruction'  => 'En instruction',
     'en_construction' => 'En construction',
@@ -172,6 +173,8 @@ button.discret:hover{background:var(--survol)}
 .carte p{margin:.8em 0}
 .envoi{display:flex;flex-wrap:wrap;gap:.6em}   /* champ e-mail et bouton : espacés, côte à côte ou l'un sous l'autre */
 .envoi input[type=email]{flex:1 1 16em;width:auto}
+input.code{font:var(--g-semi) 1.4em/1 var(--police);letter-spacing:.3em;width:8.5em;padding:0 .5em;min-height:var(--h);
+  border:1px solid var(--ligne);border-radius:var(--r-petit);background:var(--surface);color:var(--texte);text-align:center}
 
 /* Réglages et groupe : un encadré de relief 1 à onglets (sans JavaScript : panneaux les uns sous les autres) */
 section.reglages{margin-top:1.5em;background:var(--surface);border-radius:0;padding:1em 1.2em;
@@ -464,73 +467,114 @@ if ($action !== '' && $session && in_array($action, ['reglages', 'deconnecter', 
     page('Session expirée', '<div class="carte"><p>Le formulaire a expiré. <a href="' . h(url_tableau()) . '">Recharger la page</a>.</p></div>', 403);
 }
 
-// ---------- Demande d'un lien de connexion ----------
+// ---------- Connexion par code (07/12/2026) ----------
+// L'e-mail ne contient qu'un code à 6 chiffres, sans lien : les antispams académiques retenaient
+// les e-mails contenant un lien vers cmath.xyz. Un code par adresse (une nouvelle demande remplace
+// l'ancien), valable 15 minutes, une seule fois, CODE_ESSAIS essais au plus. Rangé haché
+// (HMAC avec cle_secrete) dans connexions.json ; l'objet de l'e-mail ne contient pas le code
+// (il est recopié au journal, courriel.php).
+
+// Formulaire de saisie du code ; $erreur : message affiché au-dessus
+function page_code($email, $dossier, $erreur = '') {
+    page('Code de connexion', '<div class="carte"><h1>Saisissez votre code</h1>'
+        . ($erreur !== '' ? '<p class="message erreur" role="alert">' . h($erreur) . '</p>' : '')
+        . '<p>Si <strong>' . h($email) . '</strong> est l’adresse d’un instructeur de la démarche ou d’un secrétariat de lycée, '
+        . 'un code à 6 chiffres vient de lui être envoyé par e-mail (objet « Candidature ATS : votre code de connexion »). '
+        . 'Il est valable 15 minutes.</p>'
+        . '<form method="post" action="' . h(url_tableau()) . '"><input type="hidden" name="action" value="code">'
+        . '<input type="hidden" name="email" value="' . h($email) . '">'
+        . ($dossier > 0 ? '<input type="hidden" name="d" value="' . $dossier . '">' : '')
+        . '<p class="envoi"><input type="text" name="code" class="code" required autofocus inputmode="numeric" '
+        . 'autocomplete="one-time-code" pattern="\s*(\d\s*){6}" maxlength="11" placeholder="123456" aria-label="Code à 6 chiffres">'
+        . '<button type="submit">Se connecter</button></p></form>'
+        . '<p class="doux">Rien reçu ? Regardez dans les indésirables, vérifiez l’adresse, puis '
+        . '<a href="' . h(url_tableau() . ($dossier > 0 ? '?d=' . $dossier : '')) . '">demandez un nouveau code</a> '
+        . '(3 demandes au plus par quart d’heure).</p>'
+        . '<p class="doux">Sur un ordinateur partagé, pensez à vous déconnecter après usage.</p></div>');
+}
+
+function cle_code($email) { return hash('sha256', $email); }
+function empreinte_code($email, $code) {
+    global $config;
+    return hash_hmac('sha256', "code|$email|$code", $config['cle_secrete']);
+}
+
+// ---------- Demande d'un code ----------
 if ($action === 'demander') {
     $email = norm_email($_POST['email'] ?? '');
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-    $reponse = '<div class="carte"><h1>Vérifiez votre messagerie</h1>'
-             . '<p>Si <strong>' . h($email) . '</strong> est l’adresse d’un instructeur de la démarche ou d’un secrétariat de lycée, '
-             . 'un lien de connexion vient de lui être envoyé. Il est valable 15 minutes.</p>'
-             . '<p class="doux">Pensez à regarder dans les indésirables. Rien reçu ? '
-             . '<a href="' . h(url_tableau()) . '">Recommencer</a>.</p></div>';
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) page('Connexion', $reponse);
-
-    // Limites : 3 liens par adresse et 20 par connexion internet, par quart d'heure
-    $jeton = bin2hex(random_bytes(32));
-    $accepte = json_modifier('connexions.json', function (&$d) use ($email, $ip, $jeton, $dossier_demande) {
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        page(titre_tableau(), '<div class="carte"><h1>Adresse non valide</h1><p><a href="' . h(url_tableau()) . '">Recommencer</a></p></div>', 400);
+    }
+    $connu = (bool)groupes_de($email, $registre);
+    $code = sprintf('%06d', random_int(0, 999999));
+    // Limites : 3 codes par adresse et 20 par connexion internet, par quart d'heure
+    $accepte = json_modifier('connexions.json', function (&$d) use ($email, $ip, $code, $connu, $dossier_demande) {
         $maintenant = time();
         $d['envois'] = array_values(array_filter($d['envois'] ?? [], fn($e) => $e['t'] > $maintenant - VALIDITE_LIEN));
-        $d['liens']  = array_filter($d['liens'] ?? [], fn($l) => $l['expire'] > $maintenant);
+        $d['codes']  = array_filter($d['codes'] ?? [], fn($c) => $c['expire'] > $maintenant);
+        unset($d['liens']);   // anciens liens de connexion (avant le 07/12/2026)
         $par_adresse = count(array_filter($d['envois'], fn($e) => $e['email'] === hash('sha256', $email)));
         $par_ip      = count(array_filter($d['envois'], fn($e) => $e['ip'] === hash('sha256', $ip)));
         $d['envois'][] = ['t' => $maintenant, 'email' => hash('sha256', $email), 'ip' => hash('sha256', $ip)];
         if ($par_adresse >= 3 || $par_ip >= 20) return false;
-        $d['liens'][hash('sha256', $jeton)] = ['email' => $email, 'expire' => $maintenant + VALIDITE_LIEN,
-                                               'dossier' => $dossier_demande];
-        return true;
+        // Adresse inconnue : un code est rangé aussi (jamais envoyé), pour que la saisie réponde
+        // exactement comme pour une adresse connue (« Code incorrect ») et ne révèle rien
+        $d['codes'][cle_code($email)] = ['code' => empreinte_code($email, $code), 'expire' => $maintenant + VALIDITE_LIEN,
+                                         'essais' => 0, 'dossier' => $dossier_demande];
+        return $connu;
     });
-    if ($accepte && groupes_de($email, $registre)) {
-        $lien = url_tableau() . '?connexion=' . $jeton;
+    if ($accepte) {
         $corps = "Bonjour,\n\n"
-               . "Pour ouvrir le tableau de bord des candidatures en CPGE ATS, utilisez ce lien "
-               . "(valable 15 minutes, une seule fois) :\n\n$lien\n\n"
-               . "Si vous n'avez rien demandé, ignorez cet e-mail : personne ne peut se connecter sans ce lien.\n\n"
+               . "Votre code de connexion au tableau de bord des candidatures en CPGE ATS :\n\n"
+               . '        ' . substr($code, 0, 3) . ' ' . substr($code, 3) . "\n\n"
+               . "Saisissez-le sur la page où vous avez indiqué votre adresse. Il est valable 15 minutes, une seule fois.\n\n"
+               . "Si vous n'avez rien demandé, ignorez cet e-mail : personne ne peut se connecter sans ce code.\n\n"
                . "Message automatique – candidatures en CPGE ATS\n";
-        if (!envoyer_courriel($email, 'Candidature ATS : votre lien de connexion au tableau de bord', $corps)) {
-            file_put_contents($config['journal'], date('Y-m-d H:i:s') . "  ERREUR tableau de bord : lien de connexion non envoyé à $email : "
+        if (!envoyer_courriel($email, 'Candidature ATS : votre code de connexion', $corps)) {
+            file_put_contents($config['journal'], date('Y-m-d H:i:s') . "  ERREUR tableau de bord : code de connexion non envoyé à $email : "
                 . $GLOBALS['erreur_courriel'] . "\n", FILE_APPEND);
         }
     }
     // Même réponse dans tous les cas : la page ne révèle pas qui est instructeur
-    page('Connexion', $reponse);
+    page_code($email, $dossier_demande);
 }
 
-// ---------- Lien reçu par e-mail : bouton de confirmation ----------
+// Ancien lien de connexion (e-mails envoyés avant le 07/12/2026)
 if (isset($_GET['connexion']) && $action === '') {
-    $jeton = (string)$_GET['connexion'];
     page('Connexion', '<div class="carte"><h1>' . h(titre_tableau()) . '</h1>'
-        . '<form method="post" action="' . h(url_tableau()) . '"><input type="hidden" name="action" value="connecter">'
-        . '<input type="hidden" name="jeton" value="' . h($jeton) . '">'
-        . '<p><button type="submit">Se connecter</button></p></form>'
-        . '<p class="doux">Sur un ordinateur partagé, pensez à vous déconnecter après usage.</p></div>');
+        . '<p>La connexion se fait désormais par un code à 6 chiffres envoyé par e-mail.</p>'
+        . '<p><a href="' . h(url_tableau()) . '">Recevoir un code</a></p></div>');
 }
 
-// ---------- Connexion ----------
-if ($action === 'connecter') {
-    $jeton = (string)($_POST['jeton'] ?? '');
-    $email = json_modifier('connexions.json', function (&$d) use ($jeton) {
-        $cle = hash('sha256', $jeton);
-        $l = $d['liens'][$cle] ?? null;
-        unset($d['liens'][$cle]);   // lien à usage unique
-        return ($l && $l['expire'] > time()) ? $l : null;
+// ---------- Vérification du code, puis ouverture de la session ----------
+if ($action === 'code') {
+    $email = norm_email($_POST['email'] ?? '');
+    $saisi = preg_replace('/\D/', '', (string)($_POST['code'] ?? ''));
+    $resultat = json_modifier('connexions.json', function (&$d) use ($email, $saisi) {
+        $cle = cle_code($email);
+        $c = $d['codes'][$cle] ?? null;
+        if (!$c || $c['expire'] <= time()) { unset($d['codes'][$cle]); return ['etat' => 'expire']; }
+        if (strlen($saisi) === 6 && hash_equals($c['code'], empreinte_code($email, $saisi))) {
+            unset($d['codes'][$cle]);   // code à usage unique
+            return ['etat' => 'ok', 'dossier' => (int)($c['dossier'] ?? 0)];
+        }
+        $d['codes'][$cle]['essais'] = ($c['essais'] ?? 0) + 1;
+        if ($d['codes'][$cle]['essais'] >= CODE_ESSAIS) { unset($d['codes'][$cle]); return ['etat' => 'epuise']; }
+        return ['etat' => 'faux', 'reste' => CODE_ESSAIS - $d['codes'][$cle]['essais']];
     });
-    $dossier_demande = (int)($email['dossier'] ?? 0);
-    $email = $email['email'] ?? null;
-    if (!$email || !groupes_de($email, $registre)) {
-        page('Lien expiré', '<div class="carte"><h1>Lien expiré ou déjà utilisé</h1>'
-            . '<p>Les liens de connexion sont valables 15 minutes et une seule fois.</p>'
-            . '<p><a href="' . h(url_tableau()) . '">Demander un nouveau lien</a></p></div>', 403);
+    $dossier_post = max(0, (int)($_POST['d'] ?? 0));
+    if (($resultat['etat'] ?? '') !== 'ok' || !groupes_de($email, $registre)) {
+        $etat = $resultat['etat'] ?? 'expire';
+        if ($etat === 'faux') {
+            page_code($email, $dossier_post, 'Code incorrect. ' . $resultat['reste'] . ' essai' . ($resultat['reste'] > 1 ? 's' : '')
+                . ' restant' . ($resultat['reste'] > 1 ? 's' : '') . '.');
+        }
+        page('Code expiré', '<div class="carte"><h1>' . ($etat === 'epuise' ? 'Trop d’essais' : 'Code expiré ou déjà utilisé') . '</h1>'
+            . '<p>Un code est valable 15 minutes, une seule fois, avec ' . CODE_ESSAIS . ' essais au plus.</p>'
+            . '<p><a href="' . h(url_tableau() . ($dossier_post > 0 ? '?d=' . $dossier_post : '')) . '">Demander un nouveau code</a></p></div>', 403);
     }
+    $dossier_demande = $resultat['dossier'] ?: $dossier_post;
     $duree = preferences($email)['duree'];
     $sid = bin2hex(random_bytes(32));
     // Sans durée choisie (« fermeture du navigateur ») : 12 heures au plus côté serveur
@@ -553,15 +597,15 @@ if (!$session) {
     if ($sid !== '') poser_cookie('', time() - 3600);
     page(titre_tableau(), '<div class="carte"><h1>' . h(titre_tableau()) . '</h1>'
         . ($dossier_demande > 0 ? '<p class="message">Pour ouvrir le dossier n° ' . $dossier_demande
-           . ', connectez-vous : le lien reçu vous y mènera directement.</p>' : '')
+           . ', connectez-vous : vous y serez conduit ensuite.</p>' : '')
         . '<p>Réservé aux instructeurs de la démarche « Candidature en CPGE ATS » et au secrétariat des lycées. '
         . 'Saisissez l’adresse e-mail avec laquelle vous instruisez les dossiers sur demarche.numerique.gouv.fr '
         . '(secrétariat : celle que les instructeurs de votre lycée ont inscrite) : '
-        . 'vous recevrez un lien de connexion.</p>'
+        . 'vous recevrez un code de connexion à 6 chiffres.</p>'
         . '<form method="post" action="' . h(url_tableau()) . '"><input type="hidden" name="action" value="demander">'
         . ($dossier_demande > 0 ? '<input type="hidden" name="d" value="' . $dossier_demande . '">' : '')
         . '<p class="envoi"><input type="email" name="email" required autocomplete="email" placeholder="prenom.nom@ac-academie.fr" aria-label="Adresse e-mail">'
-        . '<button type="submit">Recevoir le lien</button></p></form></div>');
+        . '<button type="submit">Recevoir le code</button></p></form></div>');
 }
 
 $email = $session['email'];
@@ -761,7 +805,7 @@ if ($action === 'secretariat') {
     $accueil = "Bonjour,\n\n$email, instructeur du lycée $lycee, a inscrit votre adresse comme secrétariat du lycée "
              . "dans le tableau de bord des candidatures en CPGE ATS.\n\n"
              . "Vous y trouverez les dossiers de candidature du lycée, les décisions et les pièces des dossiers. "
-             . "Pour vous connecter, saisissez votre adresse sur cette page : un lien de connexion vous sera envoyé.\n"
+             . "Pour vous connecter, saisissez votre adresse sur cette page : un code de connexion vous sera envoyé.\n"
              . url_tableau() . "\n\nPour recevoir un e-mail à chaque acceptation, refus ou mise en liste supplémentaire (ou un "
              . "récapitulatif), choisissez la fréquence dans « Mes réglages » : aucun e-mail n'est envoyé tant que "
              . "vous ne l'avez pas activé.\n\nMessage automatique – candidatures en CPGE ATS\n";
