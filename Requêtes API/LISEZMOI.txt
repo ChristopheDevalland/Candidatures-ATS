@@ -394,12 +394,16 @@ données personnelles des candidats ; préférer une boîte institutionnelle, la
 Onglet « Mes statistiques » (05/12/2026, instructeurs seulement ; statistiques.php, à placer à côté de
 tableau.php) : le lycée affiché comparé aux autres, calculé à chaque affichage à partir de dossiers.json
 (doublons classés sans suite exclus). Six graphiques SVG, valeurs au survol dans une bulle noire avec
-le rappel des couleurs : arrivée des candidatures (cumul hebdomadaire par date de dépôt ; médiane en orange,
+le rappel des couleurs : arrivée des candidatures (cumul hebdomadaire par date d'arrivée ; médiane en orange,
 minimum et maximum en vert, moitié centrale en gris ; ces repères portent sur tous les lycées,
 le vôtre compris), candidatures reçues par lycée (rang, médiane de tous les lycées),
 rang de vœu (1, 2, 3), lycées demandés avec le vôtre (vœux seulement),
 position sur cinq indicateurs (candidatures, part en vœu 1, délai médian de décision, taux d'acceptation,
-dossiers en attente), devenir des candidats refusés. Confidentialité : autres lycées anonymes ; aucune
+dossiers en attente), devenir des candidats refusés. Depuis le 07/12/2026, « reçues » = dossiers visibles
+dans « Dossiers de votre lycée » (même règle que le tableau), datés de leur arrivée chez le lycée : c'est
+le cas de l'arrivée des candidatures, des candidatures reçues par lycée et du premier indicateur. Le rang
+de vœu, les lycées demandés avec le vôtre et la part en vœu 1 restent calculés sur les vœux (la demande,
+dossiers pas encore arrivés compris). Confidentialité : autres lycées anonymes ; aucune
 proportion, aucun délai ni taux sous 5 dossiers (STATS_SEUIL) ; décisions des autres en proportions globales.
 Onglet « Admin » (05/12/2026, adresses de 'tableau_admins' seulement ; admin.php, à placer à côté de
 tableau.php) : rien ne s'y modifie (config.php se change par FTP). État du système avec voyants :

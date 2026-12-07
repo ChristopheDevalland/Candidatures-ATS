@@ -8,6 +8,9 @@
 // avec le vôtre », qui ne repose que sur les vœux. Une proportion, un délai ou un taux n'est affiché
 // que s'il porte sur au moins STATS_SEUIL dossiers (pour le lycée affiché comme pour les autres).
 // Doublons (classés sans suite) exclus.
+// « Reçues » = dossiers visibles dans le tableau « Dossiers de votre lycée » (passage_visible(), session.php),
+// datés de leur arrivée chez le lycée ; les vœux (rang, lycées demandés avec le vôtre, part en vœu 1)
+// décrivent la demande et comptent aussi les dossiers pas encore arrivés.
 
 const STATS_SEUIL = 5;
 const STATS_DECISIONS = ['accepte', 'refuse', 'ls'];
@@ -65,7 +68,8 @@ function stats_calculer($registre, $g) {
         $labels[(int)$num] = $gr['label'];
     }
     $nums = array_keys($labels);
-    $cites = array_fill_keys($nums, []);      // groupe => [[rang, dépôt], …]
+    $cites = array_fill_keys($nums, []);      // groupe => [[rang, dépôt], …]  (vœux : la demande)
+    $arrivees = array_fill_keys($nums, []);   // groupe => [arrivée chez le lycée, …]  (dossiers reçus)
     $delais = array_fill_keys($nums, []);     // groupe => [jours entre arrivée et décision, …]
     $decisions = array_fill_keys($nums, 0);
     $acceptes = array_fill_keys($nums, 0);
@@ -91,6 +95,16 @@ function stats_calculer($registre, $g) {
         }
         $actuel = (int)($d['groupe'] ?? 0);
         if (in_array($etat, STATS_EN_COURS, true) && isset($attente[$actuel])) $attente[$actuel]++;
+
+        // Dossiers reçus : passage visible dans le tableau du lycée, une fois par dossier (première arrivée)
+        $arrive = [];
+        foreach ($d['passages'] ?? [] as $p) {
+            $pg = (int)$p['groupe'];
+            if (!isset($labels[$pg]) || !passage_visible($p)) continue;
+            $a = strtotime($p['arrivee'] ?? '') ?: $depot;
+            if (!array_key_exists($pg, $arrive) || ($a && (!$arrive[$pg] || $a < $arrive[$pg]))) $arrive[$pg] = $a;
+        }
+        foreach ($arrive as $pg => $a) $arrivees[$pg][] = $a;
 
         // Décisions de chaque lycée, refus et LS
         $refuse_par = [];
@@ -120,21 +134,22 @@ function stats_calculer($registre, $g) {
         }
     }
 
-    $nb = array_map('count', $cites);
-    $s = ['g' => $g, 'nb_lycees' => count($nums), 'recus' => $nb[$g] ?? 0];
+    $nb = array_map('count', $cites);         // dossiers qui citent le lycée
+    $nbr = array_map('count', $arrivees);     // dossiers reçus
+    $s = ['g' => $g, 'nb_lycees' => count($nums), 'recus' => $nbr[$g] ?? 0, 'cites' => $nb[$g] ?? 0];
 
-    // C : cumul hebdomadaire des candidatures (date de dépôt), du premier au dernier dépôt ;
+    // C : cumul hebdomadaire des dossiers reçus (date d'arrivée chez le lycée), de la première à la dernière arrivée ;
     // min, quartiles, médiane et max sur TOUS les lycées (le vôtre compris : la courbe « Vous » reste dans [min, max])
     $depots = [];
-    foreach ($cites as $liste) foreach ($liste as $c) if ($c[1]) $depots[] = $c[1];
+    foreach ($arrivees as $liste) foreach ($liste as $a) if ($a) $depots[] = $a;
     $s['semaines'] = [];
     if ($depots) {
         $debut = stats_semaine(min($depots));
         $fin = stats_semaine(max($depots));
         $par_semaine = [];          // groupe => [indice de semaine => nb]
-        foreach ($cites as $n => $liste) foreach ($liste as $c) {
-            if (!$c[1]) continue;
-            $k = (int)round((stats_semaine($c[1]) - $debut) / (7 * 86400));
+        foreach ($arrivees as $n => $liste) foreach ($liste as $a) {
+            if (!$a) continue;
+            $k = (int)round((stats_semaine($a) - $debut) / (7 * 86400));
             $par_semaine[$n][$k] = ($par_semaine[$n][$k] ?? 0) + 1;
         }
         $nk = (int)round(($fin - $debut) / (7 * 86400)) + 1;
@@ -153,8 +168,8 @@ function stats_calculer($registre, $g) {
     }
 
     // A : candidatures reçues par lycée
-    $s['tous'] = $nb;
-    $s['mediane'] = stats_quantile(array_map(fn($n) => $nb[$n] ?? 0, $nums), .5);   // tous les lycées
+    $s['tous'] = $nbr;
+    $s['mediane'] = stats_quantile(array_map(fn($n) => $nbr[$n] ?? 0, $nums), .5);   // tous les lycées
 
     // B : rangs de vœu, le lycée affiché et l'ensemble des autres
     $s['rangs_vous'] = [1 => 0, 2 => 0, 3 => 0];
@@ -172,14 +187,14 @@ function stats_calculer($registre, $g) {
     // D : cinq indicateurs, tous lycées (null = moins de STATS_SEUIL dossiers)
     $ind = [
         ['Candidatures reçues', '', []],
-        ['Part en vœu 1', ' %', []],
+        ['Part en vœu 1 (citations)', ' %', []],
         ['Délai médian de décision', ' j', []],
         ['Taux d’acceptation', ' %', []],
         ['Dossiers en attente', '', []],
     ];
     foreach ($nums as $n) {
         $r1 = count(array_filter($cites[$n], fn($c) => $c[0] === 1));
-        $ind[0][2][$n] = $nb[$n];
+        $ind[0][2][$n] = $nbr[$n];
         $ind[1][2][$n] = $nb[$n] >= STATS_SEUIL ? 100 * $r1 / $nb[$n] : null;
         $ind[2][2][$n] = count($delais[$n]) >= STATS_SEUIL ? stats_quantile($delais[$n], .5) : null;
         $ind[3][2][$n] = $decisions[$n] >= STATS_SEUIL ? 100 * $acceptes[$n] / $decisions[$n] : null;
@@ -226,7 +241,7 @@ function stats_points(array $xs, array $ys) {
 function stats_graphe_c($s) {
     $sem = $s['semaines'];
     $n = count($sem);
-    if (!$n) return '<p class="doux st-vide">Aucune candidature déposée pour l’instant.</p>';
+    if (!$n) return '<p class="doux st-vide">Aucune candidature arrivée pour l’instant.</p>';
     [$W, $H, $L, $R, $T, $B] = [STATS_LARGEUR, 260, 40, 14, 12, 26];
     $pw = $W - $L - $R; $ph = $H - $T - $B;
     [$ymax, $pas] = stats_axe(max(max(array_column($sem, 'max')), max(array_column($sem, 'vous'))));
@@ -346,7 +361,7 @@ function stats_graphe_b($s) {
 }
 
 function stats_graphe_f($s) {
-    if ($s['recus'] < STATS_SEUIL) return stats_trop_peu('ce graphique');
+    if ($s['cites'] < STATS_SEUIL) return stats_trop_peu('ce graphique');
     if (!$s['voisins']) return '<p class="doux st-vide">Vos candidats ne demandent aucun autre lycée.</p>';
     [$W, $L, $R] = [STATS_LARGEUR, 300, 40];
     $pw = $W - $L - $R;
@@ -423,9 +438,9 @@ function stats_graphe_e($s) {
 function stats_html($registre, $g) {
     $s = stats_calculer($registre, $g);
     $blocs = [
-        ['Arrivée des candidatures', 'Candidatures qui vous demandent (vœu 1, 2 ou 3), en cumul, selon leur date de dépôt.', stats_graphe_c($s)],
-        ['Candidatures reçues par lycée', 'Une barre par lycée, de la plus demandée à la moins demandée ; la vôtre en bleu.', stats_graphe_a($s)],
-        ['À quel rang de vœu vous demande-t-on ?', 'Un vœu 1 est un premier choix : c’est le meilleur signe d’attractivité.', stats_graphe_b($s)],
+        ['Arrivée des candidatures', 'Dossiers arrivés chez vous (ceux de « Dossiers de votre lycée »), en cumul, selon leur date d’arrivée.', stats_graphe_c($s)],
+        ['Candidatures reçues par lycée', 'Une barre par lycée : dossiers arrivés chez lui, du plus grand nombre au plus petit ; la vôtre en bleu.', stats_graphe_a($s)],
+        ['À quel rang de vœu vous demande-t-on ?', 'Dossiers qui vous citent en vœu, arrivés chez vous ou pas encore. Un vœu 1 est un premier choix : c’est le meilleur signe d’attractivité.', stats_graphe_b($s)],
         ['Lycées demandés avec le vôtre', 'Lycées qui figurent le plus souvent dans les mêmes dossiers que le vôtre (vœux seulement, aucune décision).', stats_graphe_f($s)],
         ['Votre position sur cinq indicateurs', 'Un point par lycée ; le gros point bleu est le vôtre, sa valeur à droite.', stats_graphe_d($s)],
         ['Devenir des candidats que vous avez refusés', 'Ce que sont devenus, à ce jour, les dossiers après votre refus.', stats_graphe_e($s)],
