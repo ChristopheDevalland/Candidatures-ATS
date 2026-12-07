@@ -92,6 +92,16 @@ function courriel_mail($a, $sujet, $corps, $cci, $repondre = []) {
     return $ok;
 }
 
+// Corps en quoted-printable (07/12/2026, avant : base64) : texte lisible comme celui d'un logiciel de
+// messagerie (un texte en base64 est un signe de spam pour certains filtres). Fins de ligne CRLF,
+// lignes de 76 caractères au plus (coupures « = »), et « . » doublé en début de ligne (règle SMTP).
+function courriel_qp($corps) {
+    $texte = str_replace("\n", "\r\n", str_replace(["\r\n", "\r"], "\n", (string)$corps));
+    $qp = quoted_printable_encode($texte);
+    if (substr($qp, -2) !== "\r\n") $qp .= "\r\n";
+    return preg_replace('/^\./m', '..', $qp);
+}
+
 // --- Envoi SMTP avec identification (TLS direct sur 465, STARTTLS sur 587) ---
 function courriel_smtp($a, $sujet, $corps, $cci, $repondre = []) {
     global $config;
@@ -167,9 +177,8 @@ function courriel_smtp($a, $sujet, $corps, $cci, $repondre = []) {
              . 'Message-ID: <' . bin2hex(random_bytes(12)) . "@$domaine>\r\n"
              . "MIME-Version: 1.0\r\n"
              . "Content-Type: text/plain; charset=UTF-8\r\n"
-             . "Content-Transfer-Encoding: base64\r\n\r\n"
-             . chunk_split(base64_encode(str_replace("\n", "\r\n", str_replace(["\r\n", "\r"], "\n", $corps))));
-    // Le corps est en base64 : aucune ligne ne commence par « . », pas besoin de doubler les points
+             . "Content-Transfer-Encoding: quoted-printable\r\n\r\n"
+             . courriel_qp($corps);
     fwrite($s, $message . ".\r\n");
     $rep = $lire();
     if ($rep[0] !== 250) return $echec('envoi', $rep);

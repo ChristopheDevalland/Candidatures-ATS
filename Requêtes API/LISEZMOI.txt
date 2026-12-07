@@ -168,6 +168,8 @@ INSTALLATION
    (adresse cmath.xyz) sert si l'on repasse par mail() : secours des e-mails d'alerte
    quand le SMTP échoue, option &ovh=1 de test_email.php. Fichier courriel.php à
    déposer à côté de webhook.php (il fait les envois).
+   Texte des e-mails SMTP en quoted-printable (lisible, comme un logiciel de messagerie ;
+   avant le 07/12/2026 : base64, signe de spam pour certains filtres).
    Un e-mail envoyé par SMTP n'apparaît PAS dans les « Envoyés » de la boîte académique
    (seul un logiciel de messagerie y dépose sa copie). Depuis le 07/12/2026, chaque e-mail
    accepté par le serveur d'envoi est noté au journal : « E-mail envoyé (SMTP) : « objet » à …
