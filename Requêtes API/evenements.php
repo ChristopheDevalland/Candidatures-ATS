@@ -256,12 +256,12 @@ function envoyer_evenements() {
                 }
                 $corps .= $e['texte'] . "\n";
             }
-            // Pas de lien vers le site (antispams) : le nom du lycée si tous les événements en concernent un seul
+            // Lien du tableau de bord (sur le lycée concerné si tous les événements en concernent un seul)
             $groupes = array_unique(array_filter(array_map(fn($e) => $e['groupe'], $evts), fn($g) => $g !== null));
-            $lycee_seul = count($groupes) === 1 ? (lire_registre()['groupes'][reset($groupes)]['label'] ?? '') : '';
-            $corps .= texte_acces_tableau($lycee_seul) . "\n"
-                    . "Dans « Mes réglages », vous pouvez choisir de recevoir un e-mail à chaque événement, "
-                    . "un récapitulatif par jour, par semaine ou par mois, ou aucun e-mail.\n\n"
+            $lien = url_tableau() . (count($groupes) === 1 ? '?g=' . reset($groupes) : '');
+            $corps .= "Tableau de bord de votre lycée (dossiers, décisions, formulaires et pièces jointes) :\n$lien\n"
+                    . "Connexion par un code envoyé à votre adresse. Vous pouvez y choisir de recevoir "
+                    . "un e-mail à chaque événement, un récapitulatif par jour, par semaine ou par mois, ou aucun e-mail.\n\n"
                     . "Message automatique – candidatures en CPGE ATS\n";
 
             if (isset($lot['prevus'])) $sujet = "[TEST] $sujet";

@@ -14,7 +14,7 @@ Fichiers à déployer (les seuls) :
   evenements.php -> à côté de webhook.php (e-mails aux instructeurs : acceptation,
                   refus, LS, diffusion, selon la fréquence choisie par chacun)
   pieces.php   -> à côté de webhook.php (page des pièces d'un dossier, ouverte
-                  depuis le tableau de bord, après connexion)
+                  depuis le tableau de bord ou les liens des e-mails, après connexion)
   fiche.php    -> à côté de pieces.php (fiche de candidature d'une page, en PDF)
   sauvegarde.php -> à côté de tableau.php (sauvegarde ZIP des dossiers d'un lycée)
   pdf-lib.min.js, pdf.min.js, pdf.worker.min.js
@@ -74,11 +74,9 @@ CE QUE FAIT LE SCRIPT
   supplémentaire au lycée X, vœu n° N »), puis message_transfert ou message_diffusion.
   Aussi au dernier vœu. Sans la clé message_ls dans config.php, texte par défaut
   (MESSAGE_LS_DEFAUT dans webhook.php).
-- E-mails aux instructeurs (evenements.php), sans aucun lien (depuis le 07/12/2026 :
-  les antispams académiques retenaient les e-mails contenant un lien vers cmath.xyz) :
-  à la fin, texte_acces_tableau() (session.php) invite à ouvrir le tableau de bord, dont
-  l'adresse figure dans la documentation transmise aux lycées (avec le nom du lycée si tous
-  les événements de l'e-mail le concernent). Événements :
+- E-mails aux instructeurs (evenements.php), sans aucun lien vers les dossiers :
+  seulement, à la fin, le lien du tableau de bord, où l'on se connecte pour ouvrir
+  les pièces. Événements :
     acceptation -> instructeurs du lycée qui accepte (repérée dans le registre ;
                    au tout premier passage, les acceptations existantes sont
                    seulement mémorisées) ;
@@ -261,8 +259,8 @@ Connexion sans mot de passe : l'instructeur saisit son adresse e-mail ; si c'est
 celle d'un instructeur de la démarche (d'après dossiers.json), il reçoit un code
 à 6 chiffres (depuis le 07/12/2026 ; avant : un lien), valable 15 minutes, une seule
 fois, 5 essais au plus (CODE_ESSAIS), à saisir sur la page qui s'ouvre. L'e-mail ne
-contient aucun lien : l'antispam de l'académie de Lyon retenait l'e-mail du lien vers
-cmath.xyz. Code rangé haché (HMAC avec 'cle_secrete') dans connexions.json, une
+contient aucun lien (moins suspect aux antispams ; l'e-mail du lien n'arrivait pas à
+Lyon, cause non établie : le code n'y arrive pas non plus). Code rangé haché (HMAC avec 'cle_secrete') dans connexions.json, une
 nouvelle demande remplace l'ancien code ; le code n'est pas dans l'objet (recopié au
 journal). La page répond pareil pour une adresse inconnue (un code est rangé, jamais
 envoyé : « Code incorrect » dans les deux cas). Limites : 3 codes par adresse et
@@ -329,8 +327,7 @@ est cliquable et ouvre une fenêtre à deux onglets :
      Conversations sans nouveau message depuis 6 mois : effacées.
   2. Discussion par e-mail : confirmation (« Non » par défaut) puis envoi tout de suite, sans
      tenir compte de la fréquence choisie, d'un e-mail à tous les instructeurs du groupe : ligne
-     du tableau, lien vers la plateforme (seul lien gardé : domaine de l'État), pièces dans la
-     colonne « Aperçu » du tableau de bord (sans lien), consigne « Répondre à tous ».
+     du tableau, lien vers la plateforme, lien vers les pièces, consigne « Répondre à tous ».
      Instructeurs en destinataires visibles et en « Répondre à » (Reply-To). Envois notés dans
      echanges.json, affichés sous le statut (« échanges par e-mail lancés le … ») ; un nouveau
      clic rappelle l'envoi précédent. Mode test ('notifications_test') : seulement à 'email_alerte'.
@@ -339,7 +336,7 @@ peut inscrire UNE adresse de secrétariat (gestion administrative : courriers d'
 refus, de LS), la remplacer ou la retirer. Adresse inconnue de la plateforme, rangée dans
 secretariat.json ({groupe: {email, par, le}}). Chaque changement : ligne au journal, e-mail à
 'email_alerte' et aux instructeurs du lycée (« si ce changement n'est pas voulu… »), et e-mail
-d'accueil à la nouvelle adresse (sans lien : demander l'adresse du tableau de bord à l'instructeur). Mode test : tout part à 'email_alerte'.
+d'accueil à la nouvelle adresse (lien du tableau de bord). Mode test : tout part à 'email_alerte'.
 Une adresse déjà instructeur du lycée est refusée. Le secrétariat se connecte comme un
 instructeur (même formulaire, même lien) et voit le même tableau, sauf : ni concertation (la
 décision n'est pas cliquable, pas de pastille ni de compteur), ni e-mail d'échanges, ni colonne

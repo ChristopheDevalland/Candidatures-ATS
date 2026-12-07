@@ -276,7 +276,7 @@ function admin_email_test($email) {
            . 'Expéditeur : ' . (trim($config['email_expediteur'] ?? '') ?: '(par défaut de l\'hébergement)') . "\n"
            . "Destinataire : $email (en copie cachée, comme les notifications)\n"
            . "Accents : é è à ç ô « » – €\n\n"
-           . texte_acces_tableau() . "\n\n"
+           . "Tableau de bord de votre lycée (dossiers, décisions, formulaires et pièces jointes) :\n" . url_tableau() . "\n\n"
            . "Message automatique – candidatures en CPGE ATS\n";
     $ok = envoyer_courriel([], $sujet, $corps, [$email]);
     file_put_contents($config['journal'], date('Y-m-d H:i:s') . '  ' . ($ok

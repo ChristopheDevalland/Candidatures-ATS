@@ -40,16 +40,6 @@ function url_pieces() {
 }
 function lien_pieces($num) { return url_pieces() . '?d=' . (int)$num; }
 
-// Les e-mails ne contiennent plus de lien vers le site (07/12/2026) : les antispams académiques
-// retenaient les e-mails qui en avaient un (domaine du site peu connu). À la place, cette phrase.
-// $lycee : nom du lycée à choisir dans le menu du tableau de bord (facultatif).
-function texte_acces_tableau($lycee = '') {
-    return "Retrouvez le détail dans le tableau de bord des candidatures ATS"
-         . ($lycee !== '' ? " (lycée $lycee)" : '')
-         . " : son adresse figure dans la documentation transmise aux lycées (gardez-la dans vos favoris). "
-         . "Connexion par un code envoyé à votre adresse.";
-}
-
 function fichier_donnees($nom) {
     global $config;
     return dirname($config['journal']) . '/' . $nom;
