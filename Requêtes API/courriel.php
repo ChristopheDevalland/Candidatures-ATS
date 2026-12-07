@@ -10,6 +10,8 @@
 // envoyer_courriel($a, $sujet, $corps, $cci, $secours, $repondre) renvoie true ou false ; en cas d'échec,
 // $GLOBALS['erreur_courriel'] contient la raison (jamais le mot de passe).
 // $repondre : adresses de l'en-tête Reply-To (les réponses y vont au lieu de l'expéditeur).
+// Chaque e-mail accepté par le serveur d'envoi est noté au journal (date, voie, objet, destinataires,
+// sans le texte) : l'envoi par SMTP ne laisse aucune copie dans les « Envoyés » de la boîte.
 // ============================================================
 
 function courriel_entete_texte($texte) {
@@ -42,14 +44,28 @@ function envoyer_courriel($a, $sujet, $corps, $cci = [], $secours = false, $repo
         if (!filter_var($adr, FILTER_VALIDATE_EMAIL)) { $GLOBALS['erreur_courriel'] = "adresse invalide : $adr"; return false; }
     }
     if (trim($config['smtp_hote'] ?? '') !== '') {
-        if (courriel_smtp($a, $sujet, $corps, $cci, $repondre)) return true;
+        if (courriel_smtp($a, $sujet, $corps, $cci, $repondre)) return courriel_noter('SMTP', $sujet, $a, $cci);
         if (!$secours) return false;
         $erreur_smtp = $GLOBALS['erreur_courriel'];
         $ok = courriel_mail($a, $sujet, $corps . "\n\n(Envoyé par mail() d'OVH : échec du SMTP – $erreur_smtp)\n", $cci, $repondre);
         $GLOBALS['erreur_courriel'] = $erreur_smtp . ($ok ? ' (envoyé quand même par mail())' : '');
+        if ($ok) courriel_noter('mail() d’OVH après échec du SMTP', $sujet, $a, $cci);
         return $ok;
     }
-    return courriel_mail($a, $sujet, $corps, $cci, $repondre);
+    return courriel_mail($a, $sujet, $corps, $cci, $repondre) ? courriel_noter('mail() d’OVH', $sujet, $a, $cci) : false;
+}
+
+// Ligne de journal d'un envoi réussi ; renvoie true. Elle commence par COURRIEL_JOURNAL : l'onglet Admin
+// ne la compte jamais comme anomalie, même si l'objet contient « à vérifier » (e-mail d'alerte).
+const COURRIEL_JOURNAL = 'E-mail envoyé';
+function courriel_noter($voie, $sujet, $a, $cci) {
+    global $config;
+    if (empty($config['journal'])) return true;
+    $ligne = date('Y-m-d H:i:s') . '  ' . COURRIEL_JOURNAL . " ($voie) : « " . preg_replace('/\s+/u', ' ', $sujet) . ' »'
+           . ($a ? ' à ' . implode(', ', $a) : '')
+           . ($cci ? ($a ? ' ;' : '') . ' en copie cachée à ' . implode(', ', $cci) . ' (' . count($cci) . ')' : '') . "\n";
+    @file_put_contents($config['journal'], $ligne, FILE_APPEND);
+    return true;
 }
 
 // Échec passager du serveur d'envoi (code SMTP 4xx, connexion impossible, pas de réponse) :

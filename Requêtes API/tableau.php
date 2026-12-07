@@ -1691,7 +1691,7 @@ ob_start();
       <?php foreach (['lignes' => $journal_lignes, 'anomalies' => $journal_anomalies] as $vue => $liste): ?>
       <div class="journal" id="journal-<?= $vue ?>" tabindex="0"<?= $vue === 'lignes' ? '' : ' hidden' ?>>
         <?php if (!$liste): ?><p class="doux">Aucune ligne.</p><?php endif ?>
-        <?php foreach ($liste as $l): ?><div<?= preg_match(ADMIN_MOTIF_ANOMALIE, $l) ? ' class="anomalie"' : '' ?>><?= h($l) ?></div><?php endforeach ?>
+        <?php foreach ($liste as $l): ?><div<?= admin_anomalie($l) ? ' class="anomalie"' : '' ?>><?= h($l) ?></div><?php endforeach ?>
       </div>
       <?php endforeach ?>
     </div>

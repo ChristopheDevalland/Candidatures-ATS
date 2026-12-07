@@ -94,6 +94,12 @@ function admin_etat($registre) {
     return [$el, $pire];
 }
 
+// Ligne du journal à signaler ; un envoi réussi (« E-mail envoyé », courriel.php) n'en est jamais une,
+// même si son objet contient « à vérifier ».
+function admin_anomalie($l) {
+    return preg_match(ADMIN_MOTIF_ANOMALIE, $l) && substr($l, 21, strlen(COURRIEL_JOURNAL)) !== COURRIEL_JOURNAL;
+}
+
 // Lignes du journal : [dernières lignes, dernières anomalies], les plus récentes en premier.
 // Seuls les 4 derniers Mo sont lus (le journal est purgé au-delà de six mois).
 function admin_journal() {
@@ -109,7 +115,7 @@ function admin_journal() {
     $lignes = explode("\n", rtrim($texte, "\n"));
     if ($lire < $taille) array_shift($lignes);   // première ligne coupée
     $lignes = array_values(array_filter($lignes, fn($l) => trim($l) !== ''));
-    $anomalies = array_values(array_filter($lignes, fn($l) => preg_match(ADMIN_MOTIF_ANOMALIE, $l)));
+    $anomalies = array_values(array_filter($lignes, 'admin_anomalie'));
     return [array_reverse(array_slice($lignes, -ADMIN_LIGNES)), array_reverse(array_slice($anomalies, -ADMIN_ANOMALIES))];
 }
 
