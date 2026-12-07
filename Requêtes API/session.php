@@ -3,7 +3,7 @@
 // Connexion des instructeurs : partagée par tableau.php et pieces.php
 // (à placer à côté d'eux, avec registre.php).
 //
-// La session est ouverte par tableau.php (code de connexion reçu par e-mail) ;
+// La session est ouverte par tableau.php (lien de connexion reçu par e-mail) ;
 // son cookie vaut pour tout le dossier CandidaturesATS/, donc aussi pour pieces.php.
 // Un instructeur ne peut ouvrir que (le secrétariat d'un lycée : seulement les premiers) :
 //   - les dossiers qu'un de ses groupes a eus en instruction ou a décidés,
