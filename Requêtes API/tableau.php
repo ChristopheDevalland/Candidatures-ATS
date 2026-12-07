@@ -798,15 +798,16 @@ if ($action === 'secretariat') {
                 . "diffusés à tous les lycées). Elle peut recevoir les e-mails d'acceptation, de refus et de liste "
                 . "supplémentaire, après les avoir activés dans ses réglages.\n\n"
               : "Cette adresse n'a plus accès au tableau de bord.\n\n")
-           . "Si ce changement n'est pas voulu, corrigez-le dans le tableau de bord (onglet « Secrétariat » de l'encadré des réglages) :\n"
-           . url_tableau() . '?g=' . $g . "\n\nMessage automatique – candidatures en CPGE ATS\n";
+           . "Si ce changement n'est pas voulu, corrigez-le dans le tableau de bord (onglet « Secrétariat » de l'encadré des réglages).\n"
+           . texte_acces_tableau($lycee) . "\n\nMessage automatique – candidatures en CPGE ATS\n";
     $alerte = array_values(array_unique(array_filter(array_merge(
         [norm_email($config['email_alerte'] ?? '')], array_map('norm_email', $groupe['instructeurs'])))));
     $accueil = "Bonjour,\n\n$email, instructeur du lycée $lycee, a inscrit votre adresse comme secrétariat du lycée "
              . "dans le tableau de bord des candidatures en CPGE ATS.\n\n"
              . "Vous y trouverez les dossiers de candidature du lycée, les décisions et les pièces des dossiers. "
-             . "Pour vous connecter, saisissez votre adresse sur cette page : un code de connexion vous sera envoyé.\n"
-             . url_tableau() . "\n\nPour recevoir un e-mail à chaque acceptation, refus ou mise en liste supplémentaire (ou un "
+             . "Demandez l'adresse du tableau de bord à $email (elle figure dans la documentation transmise aux lycées) "
+             . "et gardez-la dans vos favoris. Pour vous connecter, saisissez-y votre adresse : un code de connexion vous sera envoyé.\n"
+             . "\nPour recevoir un e-mail à chaque acceptation, refus ou mise en liste supplémentaire (ou un "
              . "récapitulatif), choisissez la fréquence dans « Mes réglages » : aucun e-mail n'est envoyé tant que "
              . "vous ne l'avez pas activé.\n\nMessage automatique – candidatures en CPGE ATS\n";
     $test = ($config['notifications_test'] ?? $config['recap_test'] ?? false) ? trim($config['email_alerte'] ?? '') : '';
@@ -1041,9 +1042,9 @@ if ($action === 'echanges') {
            . "Pour que tout le monde suive, utilisez « Répondre à tous » pour chaque réponse.\n\n"
            . $texte_ligne
            . "\nDossier sur la plateforme :\n" . lien_plateforme($d['numero']) . "\n"
-           . "\nPièces du dossier (connexion au tableau de bord) :\n" . lien_pieces($d['numero']) . "\n\n"
+           . "\nPièces du dossier : colonne « Aperçu » du tableau de bord.\n\n"
            . "Échanges lancés depuis le tableau de bord par $email.\n"
-           . "Tableau de bord : " . url_tableau() . '?g=' . $g . "\n\n"
+           . texte_acces_tableau($groupe['label']) . "\n\n"
            . "Message automatique – candidatures en CPGE ATS\n";
     // Mode test (notifications_test) : seulement à email_alerte, comme les autres notifications
     $test = ($config['notifications_test'] ?? $config['recap_test'] ?? false) ? trim($config['email_alerte'] ?? '') : '';
