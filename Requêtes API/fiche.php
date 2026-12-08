@@ -25,7 +25,20 @@ const FICHE_STATUTS = ['accepte' => 'Accepté', 'refuse' => 'Refusé', 'ls' => '
     'reaffecte' => 'Réaffecté'];
 
 function fiche_norm($t) { return mb_strtolower(preg_replace('/\s+/u', ' ', trim((string)$t)), 'UTF-8'); }
-function fiche_ansi($t) { return trim(mb_convert_encoding(preg_replace('/\s+/u', ' ', (string)$t), 'Windows-1252', 'UTF-8')); }
+// Texte en Windows-1252 (polices standard du PDF). Une lettre absente de cet encodage
+// (ş, ł, ő, ğ…) perd son accent au lieu de devenir « ? » : Şahin -> Sahin.
+function fiche_ansi($t) {
+    $t = preg_replace('/\s+/u', ' ', (string)$t);
+    $t = preg_replace_callback('/[^\x00-\x7F]/u', function ($m) {
+        $c = $m[0];
+        if (mb_convert_encoding(mb_convert_encoding($c, 'Windows-1252', 'UTF-8'), 'UTF-8', 'Windows-1252') === $c) return $c;
+        $sans = ['ł' => 'l', 'Ł' => 'L', 'đ' => 'd', 'Đ' => 'D', 'ı' => 'i', 'ħ' => 'h', 'Ħ' => 'H', 'ŧ' => 't', 'Ŧ' => 'T'][$c] ?? null;
+        if ($sans !== null) return $sans;
+        $d = class_exists('Normalizer') ? preg_replace('/\p{Mn}+/u', '', (string)Normalizer::normalize($c, Normalizer::FORM_KD)) : '';
+        return ($d !== '' && mb_convert_encoding(mb_convert_encoding($d, 'Windows-1252', 'UTF-8'), 'UTF-8', 'Windows-1252') === $d) ? $d : '?';
+    }, $t);
+    return trim(mb_convert_encoding($t, 'Windows-1252', 'UTF-8'));
+}
 function fiche_date($iso) { return $iso ? date('d/m/Y', strtotime($iso)) : ''; }
 
 class FichePdf {

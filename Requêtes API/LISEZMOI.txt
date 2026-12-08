@@ -177,6 +177,9 @@ INSTALLATION
    sont jamais comptées comme anomalies dans l'onglet Admin. Un échec reste une ligne ERREUR.
    L'adresse d'expédition doit être une vraie boîte (ou redirection), sinon les
    réponses des destinataires reviennent en erreur.
+   Heure : session.php impose le fuseau Europe/Paris (date_default_timezone_set), pour que
+   le journal, les e-mails et les heures de récapitulatif restent justes sur un serveur réglé
+   en UTC (cas probable d'un hébergement académique).
 3. Déposer les fichiers par FTP (voir plus haut).
 4. Test : ouvrir https://votre-site.fr/CandidaturesATS/webhook.php?cle=VOTRE_CODE&detail=1
    La page affiche « ok », le mode de chaque fonction, puis les lignes du

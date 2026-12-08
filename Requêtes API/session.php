@@ -13,6 +13,10 @@
 // preferences.json, secretariat.json ; dossiers.json (registre) et diffusions.json sont lus.
 // ============================================================
 
+// Heure française pour toutes les dates (journal, e-mails, tableau, heures de récapitulatif),
+// même si le serveur est réglé en UTC. session.php est chargé par webhook.php, tableau.php et pieces.php.
+date_default_timezone_set('Europe/Paris');
+
 const COOKIE = 'ats_tableau';
 const DUREES = [0 => 'jusqu’à la fermeture du navigateur', 1 => '1 jour', 7 => '7 jours', 30 => '30 jours'];
 const DUREE_DEFAUT = 7;
