@@ -42,7 +42,7 @@ const VALIDITE_LIEN = 900;                 // lien de connexion : 15 minutes
 const STATUTS = [
     'en_instruction'  => 'En instruction',
     'en_construction' => 'En construction',
-    'accepte'         => 'Accepté',
+    'accepte'         => 'Admis',
     'refuse'          => 'Refusé',
     'ls'              => 'Liste supplémentaire',
     'sans_suite'      => 'Classé sans suite',
@@ -355,6 +355,7 @@ button.etat:hover::after{transform:translateX(2px)}
 /* Messages */
 .message{padding:.65em 1em;border-radius:var(--r-interieur);background:var(--encours-fond);color:var(--texte)}
 .message.erreur{background:var(--non-fond);color:var(--non)}
+p.message[hidden]{display:none}   /* .nouveaux et .rappel ont un display:flex qui l’emporterait sur hidden */
 .message.nouveaux{background:var(--non-fond);margin:0 0 .8em;display:flex;flex-wrap:wrap;align-items:center;gap:.4em .6em}
 .message.nouveaux svg{color:var(--non);flex:none}
 .message.rappel{background:var(--ls-fond);margin:0 0 .8em;display:flex;flex-wrap:wrap;align-items:center;gap:.4em .8em}
@@ -401,6 +402,24 @@ button.fermer:hover{background:rgba(255,255,255,.14)}
 .onglets[hidden]{display:none}
 dialog section{padding:1em 1.1em;overflow:auto}
 #panneau-concertation{display:flex;flex-direction:column;gap:.7em;min-height:0}
+/* Avis pressenti : contour en pointillés (provisoire) ; décision de la plateforme : pastille pleine */
+.statut button.etat.p-admis,.statut button.etat.p-ls,.statut button.etat.p-refuse{border:1.5px dashed currentColor;background:var(--surface)}
+.statut .p-admis,.synthese.pressentis .p-admis,.dd-pressenti select.p-admis{color:var(--ok)}
+.statut .p-ls,.synthese.pressentis .p-ls,.dd-pressenti select.p-ls{color:var(--ls)}
+.statut .p-refuse,.synthese.pressentis .p-refuse,.dd-pressenti select.p-refuse{color:var(--non)}
+.synthese.pressentis li{background:transparent;border:1.5px dashed currentColor}
+.synthese.pressentis li[hidden]{display:none}
+.synthese.pressentis li.titre{border:0;padding-left:0;color:var(--doux)}
+.synthese.pressentis .p-vide{color:var(--encours)}
+.synthese.pressentis li.total{border:0;background:var(--ok-fond);color:var(--ok)}
+.dd-pressenti{display:flex;flex-wrap:wrap;align-items:center;gap:.4em .8em}
+.dd-pressenti[hidden],.dd-pressenti-fige[hidden]{display:none}
+.dd-pressenti label{font-weight:var(--g-semi)}
+.dd-pressenti select{width:auto;border:1.5px dashed var(--ligne);border-radius:999px;min-height:30px;padding:0 .8em}
+.dd-pressenti select.p-admis,.dd-pressenti select.p-ls,.dd-pressenti select.p-refuse{border-color:currentColor}
+.dd-pressenti .doux,.dd-pressenti-fige{margin:0;font-size:var(--t-legende)}
+.bulle.trace{align-self:center;max-width:90%;background:transparent;box-shadow:none;color:var(--doux);font-style:italic;
+  font-size:.88em;padding:.1em .6em;border:1px dashed var(--ligne);border-radius:16px}
 dialog section[hidden],#panneau-concertation[hidden],#panneau-email[hidden]{display:none}
 .saisie[hidden]{display:none}
 dialog section:not([hidden]){animation:voile var(--moyen)}
@@ -459,7 +478,7 @@ $session = session_courante($registre);
 $dossier_demande = max(0, (int)($_POST['d'] ?? $_GET['d'] ?? 0));
 $csrf = $session ? hash_hmac('sha256', "csrf|$sid", $config['cle_secrete']) : '';
 $action = $_POST['action'] ?? '';
-if ($action !== '' && $session && in_array($action, ['reglages', 'deconnecter', 'echanges', 'message', 'secretariat', 'annotation', 'rappel_sauvegarde', 'email_test', 'passage', 'expediteur'], true)
+if ($action !== '' && $session && in_array($action, ['reglages', 'deconnecter', 'echanges', 'message', 'secretariat', 'annotation', 'pressenti', 'rappel_sauvegarde', 'email_test', 'passage', 'expediteur'], true)
     && !hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
     page('Session expirée', '<div class="carte"><p>Le formulaire a expiré. <a href="' . h(url_tableau()) . '">Recharger la page</a>.</p></div>', 403);
 }
@@ -751,7 +770,7 @@ if ($action === 'secretariat') {
            . ($nouvelle !== ''
               ? "Cette adresse peut désormais se connecter au tableau de bord : elle voit les dossiers du lycée et ouvre "
                 . "leurs pièces (sans concertation, sans annotations, sans le formulaire de la plateforme ni les dossiers "
-                . "diffusés à tous les lycées). Elle peut recevoir les e-mails d'acceptation, de refus et de liste "
+                . "diffusés à tous les lycées). Elle peut recevoir les e-mails d'admission, de refus et de liste "
                 . "supplémentaire, après les avoir activés dans ses réglages.\n\n"
               : "Cette adresse n'a plus accès au tableau de bord.\n\n")
            . "Si ce changement n'est pas voulu, corrigez-le dans le tableau de bord (onglet « Secrétariat » de l'encadré des réglages) :\n"
@@ -762,7 +781,7 @@ if ($action === 'secretariat') {
              . "dans le tableau de bord des candidatures en CPGE ATS.\n\n"
              . "Vous y trouverez les dossiers de candidature du lycée, les décisions et les pièces des dossiers. "
              . "Pour vous connecter, saisissez votre adresse sur cette page : un lien de connexion vous sera envoyé.\n"
-             . url_tableau() . "\n\nPour recevoir un e-mail à chaque acceptation, refus ou mise en liste supplémentaire (ou un "
+             . url_tableau() . "\n\nPour recevoir un e-mail à chaque admission, refus ou mise en liste supplémentaire (ou un "
              . "récapitulatif), choisissez la fréquence dans « Mes réglages » : aucun e-mail n'est envoyé tant que "
              . "vous ne l'avez pas activé.\n\nMessage automatique – candidatures en CPGE ATS\n";
     $test = ($config['notifications_test'] ?? $config['recap_test'] ?? false) ? trim($config['email_alerte'] ?? '') : '';
@@ -810,17 +829,47 @@ function json_sortie($donnees, $code = 200) {
     exit;
 }
 function reponse_concertation($num, $g, $ecriture, $erreur = '') {
-    global $email;
+    global $email, $lignes;
     $cle = cle_concertation($num, $g);
     $messages = json_lire('concertations.json')[$cle]['messages'] ?? [];
     json_modifier('lus.json', function (&$l) use ($email, $cle, $messages) { $l[norm_email($email)][$cle] = count($messages); });
+    // Décision prise sur la plateforme : dernière ligne du fil (lecture seule)
+    $p = ligne_dossier($lignes, $num)['p'] ?? null;
+    $decision = ($p && !$ecriture && in_array($p['statut'], ['accepte', 'refuse', 'ls'], true))
+        ? 'Décision prise sur la plateforme : ' . STATUTS[$p['statut']] . ($p['date'] ? ' · ' . date('d/m/Y à H:i', strtotime($p['date'])) : '')
+        : '';
     json_sortie(['ok' => $erreur === '', 'erreur' => $erreur, 'ecriture' => $ecriture,
-        'messages' => array_map(fn($m) => [
-            'qui' => nom_instructeur($m['par']), 'moi' => norm_email($m['par']) === norm_email($email),
-            'le' => date('d/m/Y à H:i', strtotime($m['le'])), 'texte' => $m['texte']], $messages)]);
+        'pressenti' => pressenti_actuel($messages), 'decision' => $decision,
+        'messages' => array_map(function ($m) use ($email) {
+            $moi = norm_email($m['par']) === norm_email($email);
+            $r = ['qui' => nom_instructeur($m['par']), 'moi' => $moi, 'le' => date('d/m/Y à H:i', strtotime($m['le'])), 'texte' => $m['texte']];
+            if (est_trace($m)) { $r['trace'] = texte_trace($m, $moi ? 'Vous' : null); $r['pressenti'] = (string)$m['pressenti']; }
+            return $r;
+        }, $messages)]);
 }
-// Bulle d'aide de la pastille : nombre de messages et début du dernier
+// Ajoute un message ou une trace à la concertation, et purge les conversations sans rien de neuf depuis 6 mois
+function ajouter_concertation($cle, $entree) {
+    json_modifier('concertations.json', function (&$c) use ($cle, $entree) {
+        $c[$cle]['messages'][] = $entree;
+        foreach ($c as $k => $x) {
+            $ms = $x['messages'] ?? [];
+            $fin = $ms ? end($ms) : null;
+            if (!$fin || strtotime($fin['le']) < time() - 183 * 86400) unset($c[$k]);
+        }
+    });
+}
+// Bulle d'aide de la pastille : nombre de messages et début du dernier (traces d'avis pressenti exclues)
+// Bulle d'aide de l'étiquette d'un avis pressenti
+function titre_pressenti($messages) {
+    $t = null;
+    foreach ($messages as $m) if (est_trace($m)) $t = $m;
+    if (!$t || $t['pressenti'] === '') return '';
+    return 'En instruction — pressenti ' . PRESSENTIS[$t['pressenti']] . ' (par ' . nom_instructeur($t['par']) . ', le '
+         . date('d/m/Y', strtotime($t['le'])) . ') : provisoire, rien n’est envoyé au candidat.';
+}
 function resume_concertation($messages) {
+    $messages = messages_reels($messages);
+    if (!$messages) return 'Concertation : aucun message (seulement un avis pressenti).';
     $fin = end($messages);
     $extrait = preg_replace('/\s+/u', ' ', $fin['texte']);
     if (mb_strlen($extrait, 'UTF-8') > 90) $extrait = rtrim(mb_substr($extrait, 0, 90, 'UTF-8')) . '…';
@@ -828,7 +877,7 @@ function resume_concertation($messages) {
          . nom_instructeur($fin['par']) . ', le ' . date('d/m/Y à H:i', strtotime($fin['le'])) . ' — « ' . $extrait . ' »';
 }
 
-if (isset($_GET['concertation']) || $action === 'message') {
+if (isset($_GET['concertation']) || $action === 'message' || $action === 'pressenti') {
     if ($secretariat) json_sortie(['ok' => false, 'erreur' => 'La concertation est réservée aux instructeurs.', 'messages' => []], 403);
     $num = (int)($_GET['concertation'] ?? $_POST['dossier'] ?? 0);
     $ligne = ligne_dossier($lignes, $num);
@@ -841,16 +890,18 @@ if (isset($_GET['concertation']) || $action === 'message') {
         if (mb_strlen($texte, 'UTF-8') > CONCERTATION_MAX) {
             reponse_concertation($num, $g, true, 'Message trop long (' . CONCERTATION_MAX . ' caractères au plus) : rien n’a été envoyé.');
         }
+        ajouter_concertation(cle_concertation($num, $g), ['par' => norm_email($email), 'le' => date('c'), 'texte' => $texte]);
+    }
+    // Avis pressenti : seulement tant que le dossier est en instruction dans ce lycée
+    if ($action === 'pressenti') {
+        $valeur = (string)($_POST['valeur'] ?? '');
+        if (!$ecriture) reponse_concertation($num, $g, false, 'Ce dossier n’est plus en instruction dans votre lycée : l’avis pressenti ne peut plus être modifié.');
+        if ($valeur !== '' && !isset(PRESSENTIS[$valeur])) reponse_concertation($num, $g, true, 'Avis inconnu : rien n’a été enregistré.');
         $cle = cle_concertation($num, $g);
-        json_modifier('concertations.json', function (&$c) use ($cle, $email, $texte) {
-            $c[$cle]['messages'][] = ['par' => norm_email($email), 'le' => date('c'), 'texte' => $texte];
-            // Purge : conversations sans nouveau message depuis 6 mois
-            foreach ($c as $k => $x) {
-                $ms = $x['messages'] ?? [];
-                $fin = $ms ? end($ms) : null;
-                if (!$fin || strtotime($fin['le']) < time() - 183 * 86400) unset($c[$k]);
-            }
-        });
+        $avant = pressenti_actuel(json_lire('concertations.json')[$cle]['messages'] ?? []);
+        if ($valeur !== $avant) {
+            ajouter_concertation($cle, ['par' => norm_email($email), 'le' => date('c'), 'texte' => '', 'pressenti' => $valeur, 'avant' => $avant]);
+        }
     }
     reponse_concertation($num, $g, $ecriture);
 }
@@ -1023,7 +1074,7 @@ if ($action === 'echanges') {
 // ============================================================
 // Sauvegarde : dossiers concernés et rappel (avant l'actualisation, qui en tient compte)
 // ============================================================
-const STATUTS_SAUVEGARDE = ['accepte' => 'Accepté', 'refuse' => 'Refusé', 'ls' => 'LS'];
+const STATUTS_SAUVEGARDE = ['accepte' => 'Admis', 'refuse' => 'Refusé', 'ls' => 'LS'];
 $a_sauvegarder = array_values(array_filter($lignes, fn($l) => isset(STATUTS_SAUVEGARDE[$l['p']['statut']])));
 
 // ============================================================
@@ -1219,10 +1270,10 @@ function csv($entetes, $lignes) {
 
 // Lignes du tableau « Dossiers de votre lycée » pour l'export (et liste.csv de la sauvegarde)
 function export_dossiers($lignes, $entetes) {
-    global $secretariat, $titres_infos;
+    global $secretariat, $titres_infos, $concertations, $g;
     $sortie = [];
     // Secrétariat : ni annotation, ni lien vers la plateforme (pas de compte)
-    $entetes = array_merge($entetes, $secretariat ? ['Vœu n°', 'Décision', 'Date'] : ['Vœu n°', 'Décision', 'Annotation', 'Date']);
+    $entetes = array_merge($entetes, $secretariat ? ['Vœu n°', 'Décision', 'Date'] : ['Vœu n°', 'Décision', 'Pressenti', 'Annotation', 'Date']);
     foreach ($lignes as ['d' => $d, 'p' => $p]) {
         // N° : lien vers la plateforme (cellule texte ; les n° ayant tous le même nombre de chiffres, le tri reste juste)
         $l = [$secretariat ? ['nombre' => (int)$d['numero']]
@@ -1231,7 +1282,12 @@ function export_dossiers($lignes, $entetes) {
         foreach ($titres_infos as $t) $l[] = $d['infos'][$t] ?? '';
         $l[] = $p['rang'] ? ['nombre' => (int)$p['rang']] : '';
         $l[] = STATUTS[$p['statut']] ?? $p['statut'];
-        if (!$secretariat) $l[] = annotation_passage($d, $p);
+        if (!$secretariat) {
+            // Avis pressenti : seulement tant que le dossier est en instruction dans ce lycée (comme à l'écran)
+            $v = en_instruction_ici($p) ? pressenti_actuel($concertations[cle_concertation($d['numero'], $g)]['messages'] ?? []) : '';
+            $l[] = $v ? PRESSENTIS[$v] : '';
+            $l[] = annotation_passage($d, $p);
+        }
         $l[] = cellule_date(date_passage($d, $p));
         $sortie[] = $l;
     }
@@ -1290,7 +1346,7 @@ if (isset($_GET['sauvegarde'])) {
     require_once __DIR__ . '/fiche.php';
     require_once __DIR__ . '/sauvegarde.php';
 
-    // Répertoire de chaque dossier : « Accepté Prénom Nom » (n° ajouté si deux candidats ont le même nom)
+    // Répertoire de chaque dossier : « Admis Prénom Nom » (n° ajouté si deux candidats ont le même nom)
     $pris = [];
     $dossiers = [];
     foreach ($a_sauvegarder as ['d' => $d, 'p' => $p]) {
@@ -1336,7 +1392,7 @@ function liens_export($g, $table, $donnees) {
 function lien_sauvegarde($g, $n) {
     if (!$n) return '';
     return ' <span class="export">Sauvegarder : <a href="' . h(url_tableau() . '?' . http_build_query(['g' => $g, 'sauvegarde' => 1]))
-         . '" id="lien-sauvegarde" class="lancer-sauvegarde" title="Fichier ZIP : pour chacun des ' . $n . ' dossiers acceptés, refusés ou en LS, '
+         . '" id="lien-sauvegarde" class="lancer-sauvegarde" title="Fichier ZIP : pour chacun des ' . $n . ' dossiers admis, refusés ou en LS, '
          . 'la fiche, le formulaire complet, les pièces jointes et la concertation. Peut prendre plusieurs minutes.">tous les dossiers</a></span>';
 }
 
@@ -1710,6 +1766,20 @@ ob_start();
     <?php endforeach ?>
   </ul>
   <?php endif ?>
+  <?php
+    // Avis pressentis des dossiers en instruction ici (instructeurs) ; prévision = admis + pressentis admis
+    $en_cours = $secretariat ? [] : array_filter($lignes, fn($l) => en_instruction_ici($l['p']));
+    $par_pressenti = array_count_values(array_map(fn($l) => pressenti_actuel($concertations[cle_concertation($l['d']['numero'], $g)]['messages'] ?? []) ?: 'vide', $en_cours));
+  ?>
+  <?php if ($en_cours): ?>
+  <ul class="synthese pressentis" id="pressentis" data-admis="<?= (int)($par_statut['accepte'] ?? 0) ?>">
+    <li class="titre">Pressentis parmi les <span class="n-cours"><?= count($en_cours) ?></span> dossier<?= count($en_cours) > 1 ? 's' : '' ?> en instruction :</li>
+    <?php foreach (PRESSENTIS + ['vide' => 'sans avis'] as $k => $t): ?>
+    <li class="p-<?= h($k) ?>" data-p="<?= h($k) ?>"<?= empty($par_pressenti[$k]) ? ' hidden' : '' ?>><b><?= (int)($par_pressenti[$k] ?? 0) ?></b> <?= h($t) ?></li>
+    <?php endforeach ?>
+    <li class="total" title="Dossiers admis sur la plateforme + dossiers pressentis admis">Prévision : <b><span class="n-admis"><?= (int)($par_statut['accepte'] ?? 0) ?></span> admis + <span class="n-pressentis"><?= (int)($par_pressenti['admis'] ?? 0) ?></span> pressentis = <span class="n-total"><?= (int)($par_statut['accepte'] ?? 0) + (int)($par_pressenti['admis'] ?? 0) ?></span></b></li>
+  </ul>
+  <?php endif ?>
   <?php if ($rappel): $nb = count($non_sauves); $derniere = $sauvegarde_lycee['derniere'] ?? null; ?>
   <p class="message rappel" id="rappel-sauvegarde" data-cle="<?= h($g . '|' . $nb . '|' . ($derniere['le'] ?? '')) ?>"><?= ICONE_ALERTE ?>
     <span class="rappel-texte"><?= $nb ?> dossier<?= $nb > 1 ? 's' : '' ?> décidé<?= $nb > 1 ? 's' : '' ?>
@@ -1749,14 +1819,18 @@ ob_start();
           $nl = messages_non_lus($conv, $lus[$cle] ?? 0, $email);
           $ici = !$secretariat && en_instruction_ici($p);
           $libelle = STATUTS[$p['statut']] ?? $p['statut'];
+          // Avis pressenti (dossier en instruction ici) : étiquette en pointillés à la place de « En instruction »
+          $pres = $ici ? pressenti_actuel($conv) : '';
+          $tri = $pres ? $libelle . ' · pressenti ' . (array_search($pres, array_keys(PRESSENTIS)) + 1) : $libelle;
+          $reels = messages_reels($conv);
         ?>
-        <td class="statut s-<?= h($p['statut']) ?>" data-tri="<?= h($libelle) ?>" data-nonlus="<?= $nl ?>">
+        <td class="statut s-<?= h($p['statut']) ?>" data-tri="<?= h($tri) ?>" data-nonlus="<?= $nl ?>">
           <?php if ($ici || $conv): $envois = $echanges[$cle] ?? []; $dernier = end($envois); ?>
-          <button type="button" class="etat ouvrir-dossier" data-dossier="<?= (int)$d['numero'] ?>"
+          <button type="button" class="etat ouvrir-dossier<?= $pres ? ' p-' . h($pres) : '' ?>" data-pressenti="<?= h($pres) ?>" data-dossier="<?= (int)$d['numero'] ?>"
                   data-candidat="<?= h(trim($d['prenom'] . ' ' . $d['nom'])) ?>" data-ecriture="<?= $ici ? '1' : '' ?>"
                   data-deja="<?= $dernier ? h('Un e-mail a déjà été envoyé le ' . date('d/m/Y à H:i', strtotime($dernier['le'])) . ' par ' . $dernier['par'] . '.') : '' ?>"
-                  title="<?= $ici ? 'Concertation entre les instructeurs du lycée, ou discussion par e-mail' : 'Concertation du lycée sur ce dossier (lecture seule)' ?>"><?= h($libelle) ?></button>
-          <?php if ($conv): ?><span class="pastille<?= $nl ? ' nouveau' : '' ?>" title="<?= h(resume_concertation($conv)) ?>"><?= ICONE_BULLE ?><span class="n"><?= $nl ? $nl . ' nouveau' . ($nl > 1 ? 'x' : '') : count($conv) ?></span></span><?php endif ?>
+                  title="<?= h($ici ? ($pres ? titre_pressenti($conv) . ' Cliquer pour la concertation.' : 'Concertation entre les instructeurs du lycée, ou discussion par e-mail') : 'Concertation du lycée sur ce dossier (lecture seule)') ?>"><?= h($pres ? PRESSENTIS[$pres] : $libelle) ?></button>
+          <?php if ($reels): ?><span class="pastille<?= $nl ? ' nouveau' : '' ?>" title="<?= h(resume_concertation($conv)) ?>"><?= ICONE_BULLE ?><span class="n"><?= $nl ? $nl . ' nouveau' . ($nl > 1 ? 'x' : '') : count($reels) ?></span></span><?php endif ?>
           <?php if ($dernier): ?><span class="lance">échanges par e-mail lancés le <?= h(date_fr($dernier['le'])) ?></span><?php endif ?>
           <?php else: ?><span class="etat"><?= h($libelle) ?></span><?php endif ?>
         </td>
@@ -1779,7 +1853,10 @@ ob_start();
     Date : celle de la décision, sinon celle d’arrivée du dossier dans votre lycée (ou de son dépôt).
     Les dossiers en construction peuvent encore être modifiés par le candidat.
     Cliquez sur « En instruction » pour vous concerter avec les instructeurs du lycée (conversation visible d’eux seuls)
-    ou leur écrire par e-mail. Une décision suivie d’une bulle donne accès à la concertation, en lecture seule.</p>
+    ou leur écrire par e-mail. Une décision suivie d’une bulle donne accès à la concertation, en lecture seule.
+    Une étiquette <strong>en pointillés</strong> (Admis, LS, Refusé) est un <strong>avis pressenti</strong> sur un dossier encore
+    en instruction : choisi dans la fenêtre de concertation, partagé entre les instructeurs du lycée, jamais visible des autres
+    lycées ni du candidat. La décision se prend ensuite sur la plateforme.</p>
   <?php endif ?>
   <?php if (!$secretariat): ?>
   <dialog id="dialogue-dossier" aria-labelledby="dd-titre">
@@ -1789,6 +1866,15 @@ ob_start();
       <button type="button" role="tab" id="onglet-email" aria-controls="panneau-email" aria-selected="false">Discussion par e-mail</button>
     </div>
     <section id="panneau-concertation" role="tabpanel" aria-labelledby="onglet-concertation">
+      <div class="dd-pressenti" id="dd-pressenti" hidden>
+        <label for="dd-choix">Avis pressenti</label>
+        <select id="dd-choix">
+          <option value="">— aucun (En instruction)</option>
+          <?php foreach (PRESSENTIS as $k => $t): ?><option value="<?= h($k) ?>"><?= h($t) ?></option><?php endforeach ?>
+        </select>
+        <p class="doux">Provisoire, visible seulement des instructeurs du lycée ; rien n’est envoyé au candidat.</p>
+      </div>
+      <p class="doux dd-pressenti-fige" id="dd-pressenti-fige" hidden></p>
       <div class="fil" id="dd-fil" aria-live="polite"></div>
       <form class="saisie" id="form-message">
         <textarea name="texte" rows="2" maxlength="<?= CONCERTATION_MAX ?>" placeholder="Votre message aux instructeurs du lycée…" aria-label="Votre message"></textarea>
@@ -1994,7 +2080,11 @@ const info = document.getElementById('dd-info');
 const formMessage = document.getElementById('form-message');
 const formEchanges = document.getElementById('form-echanges');
 const titreBase = document.title.replace(/^\(\d+\) /, '');
-let courant = null, minuterie = null, nbAffiches = -1;
+const PRESSENTIS = <?= json_encode(PRESSENTIS, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+const blocPressenti = document.getElementById('dd-pressenti');
+const choixPressenti = document.getElementById('dd-choix');
+const pressentiFige = document.getElementById('dd-pressenti-fige');
+let courant = null, minuterie = null, nbAffiches = '';
 
 let animationFenetre = null;
 function onglet(nom, anime) {
@@ -2030,17 +2120,63 @@ function majCompteurs() {
   }
 }
 
+// Avis pressenti : étiquette de la ligne (pointillés) et compteurs au-dessus du tableau
+function majPressenti(bouton, valeur, titre) {
+  if (!bouton.dataset.ecriture) return;
+  bouton.dataset.pressenti = valeur;
+  bouton.classList.remove('p-admis', 'p-ls', 'p-refuse');
+  if (valeur) bouton.classList.add('p-' + valeur);
+  bouton.textContent = valeur ? PRESSENTIS[valeur] : 'En instruction';
+  if (titre !== undefined) bouton.title = titre;
+  bouton.closest('td').dataset.tri = 'En instruction' + (valeur ? ' · pressenti ' + (Object.keys(PRESSENTIS).indexOf(valeur) + 1) : '');
+  const liste = document.getElementById('pressentis');
+  if (!liste) return;
+  const n = { admis: 0, ls: 0, refuse: 0, vide: 0 };
+  document.querySelectorAll('button.ouvrir-dossier[data-ecriture="1"]').forEach(b => n[b.dataset.pressenti || 'vide']++);
+  for (const li of liste.querySelectorAll('li[data-p]')) {
+    li.querySelector('b').textContent = n[li.dataset.p];
+    li.hidden = !n[li.dataset.p];
+  }
+  const admis = parseInt(liste.dataset.admis || '0', 10);
+  liste.querySelector('.n-pressentis').textContent = n.admis;
+  liste.querySelector('.n-total').textContent = admis + n.admis;
+}
+function couleurChoix() {
+  choixPressenti.classList.remove('p-admis', 'p-ls', 'p-refuse');
+  if (choixPressenti.value) choixPressenti.classList.add('p-' + choixPressenti.value);
+}
+
 function afficher(r) {
   const enBas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 40;
-  if (r.messages.length !== nbAffiches) {
+  // Avis pressenti : menu tant que le dossier est en instruction ici, sinon rappel en lecture seule
+  const pres = r.pressenti || '';
+  blocPressenti.hidden = !r.ecriture;
+  if (r.ecriture && document.activeElement !== choixPressenti) { choixPressenti.value = pres; couleurChoix(); }
+  pressentiFige.hidden = r.ecriture || !pres;
+  pressentiFige.textContent = pres ? 'Pressenti : ' + PRESSENTIS[pres] + (r.decision ? ' — décision prise sur la plateforme, concertation en lecture seule.' : '.') : '';
+  const derniere = [...r.messages].reverse().find(m => m.trace !== undefined);
+  if (r.ecriture) majPressenti(courant.bouton, pres, pres && derniere
+    ? 'En instruction — pressenti ' + PRESSENTIS[pres] + ' (par ' + derniere.qui + ', le ' + derniere.le.slice(0, 10) + ') : provisoire, rien n’est envoyé au candidat. Cliquer pour la concertation.'
+    : 'Concertation entre les instructeurs du lycée, ou discussion par e-mail');
+  const reels = r.messages.filter(m => m.trace === undefined);
+  const cle = r.messages.length + '|' + (r.decision || '');
+  if (cle !== nbAffiches) {
+    const premier = nbAffiches === '';
     fil.replaceChildren();
-    if (!r.messages.length) {
+    if (!r.messages.length && !r.decision) {
       const p = document.createElement('p');
       p.className = 'vide doux';
       p.textContent = r.ecriture ? 'Aucun message pour l’instant. Écrivez le premier : vos collègues seront prévenus.' : 'Aucun message.';
       fil.append(p);
     }
+    const trace = texte => {
+      const b = document.createElement('div');
+      b.className = 'bulle trace';
+      b.textContent = texte;
+      fil.append(b);
+    };
     for (const m of r.messages) {
+      if (m.trace !== undefined) { trace(m.trace + ' · ' + m.le); continue; }
       const b = document.createElement('div');
       b.className = 'bulle ' + (m.moi ? 'moi' : 'autre');
       const qui = document.createElement('span');
@@ -2049,8 +2185,9 @@ function afficher(r) {
       b.append(qui, document.createTextNode(m.texte));
       fil.append(b);
     }
-    if (enBas || nbAffiches < 0) fil.scrollTop = fil.scrollHeight;
-    nbAffiches = r.messages.length;
+    if (r.decision) trace(r.decision);
+    if (enBas || premier) fil.scrollTop = fil.scrollHeight;
+    nbAffiches = cle;
   }
   formMessage.hidden = !r.ecriture;
   info.classList.toggle('erreur', !!r.erreur);
@@ -2061,16 +2198,16 @@ function afficher(r) {
   const td = courant.bouton.closest('td');
   td.dataset.nonlus = '0';
   let pastille = td.querySelector('.pastille');
-  if (r.messages.length) {
+  if (reels.length) {
     if (!pastille) {
       pastille = document.createElement('span');
       pastille.innerHTML = ICONE_BULLE + '<span class="n"></span>';
       courant.bouton.after(pastille);
     }
     pastille.className = 'pastille';
-    pastille.querySelector('.n').textContent = r.messages.length;
-    const fin = r.messages[r.messages.length - 1];
-    pastille.title = 'Concertation : ' + r.messages.length + ' message' + (r.messages.length > 1 ? 's' : '') + '. Dernier : '
+    pastille.querySelector('.n').textContent = reels.length;
+    const fin = reels[reels.length - 1];
+    pastille.title = 'Concertation : ' + reels.length + ' message' + (reels.length > 1 ? 's' : '') + '. Dernier : '
       + fin.qui + ', le ' + fin.le;
   }
   majCompteurs();
@@ -2098,7 +2235,11 @@ async function demander(options) {
 
 document.querySelectorAll('button.ouvrir-dossier').forEach(b => b.addEventListener('click', () => {
   courant = { bouton: b, dossier: b.dataset.dossier, ecriture: !!b.dataset.ecriture };
-  nbAffiches = -1;
+  nbAffiches = '';
+  blocPressenti.hidden = !courant.ecriture;
+  pressentiFige.hidden = true;
+  choixPressenti.value = b.dataset.pressenti || '';
+  couleurChoix();
   document.getElementById('dd-titre').textContent = 'Dossier n° ' + b.dataset.dossier + ' – ' + b.dataset.candidat;
   document.getElementById('dd-onglets').hidden = !courant.ecriture;   // e-mail seulement pour un dossier en instruction
   document.getElementById('dd-deja').textContent = b.dataset.deja;
@@ -2121,6 +2262,18 @@ if (dlg) {
   dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });   // clic à côté : fermer
   dlg.addEventListener('close', () => { clearInterval(minuterie); courant = null; });
   formEchanges.addEventListener('submit', () => { formEchanges.querySelector('button[type=submit]').disabled = true; });
+
+  // Avis pressenti : enregistré dès le choix (trace dans la concertation), sans recharger la page
+  choixPressenti.addEventListener('change', async () => {
+    if (!courant) return;
+    couleurChoix();
+    choixPressenti.disabled = true;
+    const corps = new URLSearchParams({ action: 'pressenti', csrf: CSRF, dossier: courant.dossier, valeur: choixPressenti.value });
+    const ok = await demander({ method: 'POST', body: corps });
+    choixPressenti.disabled = false;
+    // Le menu reprend l'avis enregistré (celui du serveur, ou l'ancien en cas d'échec)
+    if (courant) { choixPressenti.value = courant.bouton.dataset.pressenti || ''; couleurChoix(); fil.scrollTop = fil.scrollHeight; choixPressenti.focus(); }
+  });
 
   formMessage.addEventListener('submit', async ev => {
     ev.preventDefault();

@@ -239,9 +239,29 @@ function nom_instructeur($email) {
         fn($x) => mb_convert_case($x, MB_CASE_TITLE, 'UTF-8'), explode('-', $m))), $mots));
 }
 
-// Messages pas encore vus par $email (ses propres messages ne comptent pas)
+// Avis pressenti (tableau de bord) : provisoire, propre au lycée, jamais envoyé au candidat ni
+// visible des autres lycées. Rangé dans la concertation du dossier comme une ligne de trace
+// {par, le, texte: '', pressenti: 'admis'|'ls'|'refuse'|'' (retiré), avant} : la dernière trace
+// donne l'avis actuel. Les traces ne comptent ni comme messages non lus ni dans les e-mails.
+const PRESSENTIS = ['admis' => 'Admis', 'ls' => 'LS', 'refuse' => 'Refusé'];
+function est_trace($m) { return is_array($m) && array_key_exists('pressenti', $m); }
+function messages_reels($messages) { return array_values(array_filter($messages, fn($m) => !est_trace($m))); }
+function pressenti_actuel($messages) {
+    for ($i = count($messages) - 1; $i >= 0; $i--) if (est_trace($messages[$i])) return (string)$messages[$i]['pressenti'];
+    return '';
+}
+// « Anne Martin a noté : pressenti LS (avant : Admis) » (sans la date)
+function texte_trace($m, $qui = null) {
+    $v = (string)$m['pressenti'];
+    $avant = (string)($m['avant'] ?? '');
+    return ($qui ?? nom_instructeur($m['par'])) . ($qui === 'Vous' ? ' avez' : ' a') . ' noté : '
+         . ($v === '' ? 'avis pressenti retiré' : 'pressenti ' . (PRESSENTIS[$v] ?? $v))
+         . ($avant !== '' && $v !== '' ? ' (avant : ' . (PRESSENTIS[$avant] ?? $avant) . ')' : ($v === '' && $avant !== '' ? ' (c’était : ' . (PRESSENTIS[$avant] ?? $avant) . ')' : ''));
+}
+
+// Messages pas encore vus par $email (ses propres messages et les traces d'avis pressenti ne comptent pas)
 function messages_non_lus($messages, $vus, $email) {
     $n = 0;
-    foreach (array_slice($messages, (int)$vus) as $m) if (norm_email($m['par']) !== norm_email($email)) $n++;
+    foreach (array_slice($messages, (int)$vus) as $m) if (!est_trace($m) && norm_email($m['par']) !== norm_email($email)) $n++;
     return $n;
 }

@@ -16,7 +16,7 @@ const STATS_SEUIL = 5;
 const STATS_DECISIONS = ['accepte', 'refuse', 'ls'];
 const STATS_EN_COURS = ['en_construction', 'en_instruction'];
 const STATS_MOIS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
-const STATS_ISSUES = ['accepte' => 'Acceptés ailleurs', 'ls' => 'En LS ailleurs',
+const STATS_ISSUES = ['accepte' => 'Admis ailleurs', 'ls' => 'En LS ailleurs',
                       'refuse' => 'Refusés partout', 'en_cours' => 'Encore en cours'];
 const STATS_LARGEUR = 720;
 
@@ -189,7 +189,7 @@ function stats_calculer($registre, $g) {
         ['Candidatures reçues', '', []],
         ['Part en vœu 1 (citations)', ' %', []],
         ['Délai médian de décision', ' j', []],
-        ['Taux d’acceptation', ' %', []],
+        ['Taux d’admission', ' %', []],
         ['Dossiers en attente', '', []],
     ];
     foreach ($nums as $n) {

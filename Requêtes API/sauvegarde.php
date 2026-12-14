@@ -12,7 +12,7 @@
 //
 // Contenu :
 //   liste.csv                              une ligne par dossier (colonnes de l'export + répertoire)
-//   Accepté Prénom Nom/                     un répertoire par dossier (Refusé…, LS…)
+//   Admis Prénom Nom/                        un répertoire par dossier (Refusé…, LS…)
 //      Fiche de candidature.pdf            fiche d'une page (fiche.php)
 //      Formulaire complet.pdf              PDF de la plateforme (réponses, annotations, messagerie)
 //      <rubrique> - <fichier>              chaque pièce jointe
@@ -148,6 +148,7 @@ function texte_concertation($messages, $lycee, $num, $candidat) {
        . "Sauvegarde du " . date('d/m/Y à H:i') . "\n\n";
     if (!$messages) $t .= "Aucun message.\n";
     foreach ($messages as $m) {
+        if (est_trace($m)) { $t .= '-- ' . texte_trace($m) . ', le ' . date('d/m/Y à H:i', strtotime($m['le'])) . " --\n\n"; continue; }
         $t .= nom_instructeur($m['par']) . ' (' . $m['par'] . '), le ' . date('d/m/Y à H:i', strtotime($m['le'])) . " :\n"
             . preg_replace('/^/m', '    ', str_replace(["\r\n", "\r"], "\n", $m['texte'])) . "\n\n";
     }

@@ -106,7 +106,9 @@ function annoncer_concertations() {
             $d = $registre['dossiers'][$num] ?? ['prenom' => '', 'nom' => ''];
             $candidat = trim("{$d['prenom']} {$d['nom']}");
             $lycee = $registre['groupes'][$g]['label'] ?? "groupe $g";
-            $nouveaux = array_slice($c['messages'], $deja);
+            // Les traces d'avis pressenti ne sont pas annoncées (seulement visibles dans la concertation)
+            $nouveaux = messages_reels(array_slice($c['messages'], $deja));
+            if (!$nouveaux) { if (applique()) $annonces[$cle] = $total; continue; }
             $auteurs = array_unique(array_map(fn($m) => norm_email($m['par']), $nouveaux));
             $dest = array_values(array_filter($registre['groupes'][$g]['instructeurs'] ?? [],
                 fn($e) => $auteurs !== [norm_email($e)]));
@@ -162,11 +164,11 @@ function detecter_acceptations() {
             $dest = avec_secretariat($registre['groupes'][$p['groupe']]['instructeurs'] ?? [], (int)$p['groupe']);
             journal("   E-mail d'acceptation n°{$d['numero']} ({$p['libelle']}) à " . implode(', ', $dest));
             if (!applique()) continue;
-            ajouter_evenement("accepte|$cle", (int)$p['groupe'], "Candidature ATS acceptée : $candidat",
-                "Dossier ACCEPTÉ par votre établissement ({$p['libelle']}).\n"
+            ajouter_evenement("accepte|$cle", (int)$p['groupe'], "Candidature ATS admise : $candidat",
+                "Dossier ADMIS par votre établissement ({$p['libelle']}).\n"
                 . bloc_candidat($candidat, $d['email'] ?? '', $d['numero'])
                 . "Vœu n° " . ($p['rang'] ?: '?') . "\n"
-                . "Décision : accepté le " . date_fr_courte($p['date']) . (!empty($p['par']) ? " par {$p['par']}" : '') . "\n",
+                . "Décision : admis le " . date_fr_courte($p['date']) . (!empty($p['par']) ? " par {$p['par']}" : '') . "\n",
                 $dest);
             $data = lire_evenements();
             $data['acceptations'][] = $cle;

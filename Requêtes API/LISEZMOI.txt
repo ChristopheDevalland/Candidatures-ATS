@@ -323,8 +323,22 @@ est cliquable et ouvre une fenêtre à deux onglets :
      une conversation par dossier ET par lycée : les autres lycées (vœux suivants compris) ne la
      voient jamais, ni sur la plateforme ni dans le PDF du dossier. Le nom affiché est déduit de
      l'adresse (prenom.nom@… -> Prénom Nom). Après la décision, la conversation reste consultable
-     en lecture seule : la décision (Accepté, Refusé, LS) devient cliquable, suivie d'une bulle.
+     en lecture seule : la décision (Admis, Refusé, LS) devient cliquable, suivie d'une bulle.
      Conversations sans nouveau message depuis 6 mois : effacées.
+     AVIS PRESSENTI (14/12/2026) : menu « Avis pressenti » en haut de l'onglet (— aucun, Admis, LS,
+     Refusé), tant que le dossier est en instruction dans le lycée. Enregistré dès le choix (POST
+     action=pressenti, CSRF), sans recharger la page ; provisoire, propre au lycée, jamais envoyé au
+     candidat ni visible des autres lycées ou du secrétariat. Rangé dans la concertation comme une
+     ligne de trace ({par, le, texte vide, pressenti, avant} : « X a noté : pressenti LS (avant :
+     Admis) ») : la dernière trace donne l'avis actuel ; pas de nouveau fichier. Les traces ne comptent
+     ni dans les non-lus, ni dans la pastille, ni dans les e-mails de concertation ; elles figurent
+     dans concertation.txt de la sauvegarde. Dans le tableau, l'étiquette « En instruction » devient
+     « Admis », « LS » ou « Refusé » EN POINTILLÉS (toujours cliquable) ; la décision prise ensuite
+     sur la plateforme remplace l'étiquette par la pastille pleine habituelle, la fenêtre affiche
+     « Pressenti : … — décision prise sur la plateforme » et le fil se termine par la décision.
+     Sous la synthèse : « Pressentis parmi les N dossiers en instruction : … Admis, … LS, … Refusé,
+     … sans avis — Prévision : A admis + P pressentis = T ». Tri de la colonne Décision : les
+     pressentis juste après « En instruction ». Exports : colonne « Pressenti » (instructeurs).
   2. Discussion par e-mail : confirmation (« Non » par défaut) puis envoi tout de suite, sans
      tenir compte de la fréquence choisie, d'un e-mail à tous les instructeurs du groupe : ligne
      du tableau, lien vers la plateforme, lien vers les pièces, consigne « Répondre à tous ».
@@ -356,12 +370,14 @@ Nouveaux messages de concertation :
   - e-mail aux instructeurs du lycée selon leur fréquence (sauf à l'auteur des nouveaux messages),
     préparé par webhook.php au passage suivant (annoncer_concertations, file evenements.json),
     avec le texte des nouveaux messages. Le tableau de bord, lui, les montre tout de suite.
+Libellé : le statut « accepte » de la plateforme est affiché « Admis » partout (tableau, exports,
+fiche PDF, statistiques, e-mails, sauvegarde), comme l'avis pressenti (14/12/2026).
 Année : $annee_demarche en haut de config.php, reprise dans le nom d'expéditeur,
 les messages aux candidats et 'titre_tableau'.
 Sauvegarde (02/12/2026, instructeurs seulement) : « Sauvegarder : tous les dossiers » à côté des
 liens d'export du tableau des dossiers. Fichier ZIP « <lycée> - AAAA-MM-JJ.zip » contenant liste.csv
-(colonnes de l'export + répertoire) et un répertoire par dossier ACCEPTÉ, REFUSÉ ou en LS par le lycée
-(« Accepté Prénom Nom », « Refusé … », « LS … » ; n° ajouté si deux candidats ont le même nom) avec :
+(colonnes de l'export + répertoire) et un répertoire par dossier ADMIS, REFUSÉ ou en LS par le lycée
+(« Admis Prénom Nom », « Refusé … », « LS … » ; n° ajouté si deux candidats ont le même nom) avec :
 Fiche de candidature.pdf, Formulaire complet.pdf (PDF de la plateforme), chaque pièce jointe
 (« <rubrique> - <nom du fichier> ») et concertation.txt (messages de la concertation du lycée).
 erreurs.txt à la racine si des fichiers n'ont pas pu être récupérés. sauvegarde.php : le ZIP est
