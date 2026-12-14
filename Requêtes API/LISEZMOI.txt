@@ -84,7 +84,7 @@ CE QUE FAIT LE SCRIPT
                    dossier, vœu, date et auteur du refus, suite donnée) ; un seul
                    par refus (mémoire : emails_refus_envoyes.txt) ;
     diffusion   -> TOUS les instructeurs de la démarche : nom, prénom, bac,
-                   BTS/BUT, établissement d'origine ('champs_recap'), vœux refusés.
+                   diplôme BTS/BUT, établissement ('champs_recap'), vœux refusés.
                    Ces dossiers n'apparaissent dans les listes d'aucun lycée sur la
                    plateforme : chacun étudie ou non le dossier depuis le tableau de
                    bord et contacte le candidat hors plateforme. Mémoire :
@@ -158,6 +158,11 @@ INSTALLATION
    code secret long et aléatoire. Relire les messages au candidat
    (message_doublon, message_transfert, message_diffusion, message_ls).
    Chaque groupe d'instructeurs doit contenir au moins un instructeur.
+   'champs_recap' : titre affiché => libellé du champ du formulaire. Si un libellé change
+   sur la plateforme, le reporter ici (ponctuation, espaces, accents et majuscules ne
+   comptent pas). Libellés au 14/12/2026 : « Diplôme obtenu ou préparé : BTS + spécialité ,
+   BUT2+ spécialité, BUT3+ spécialité » et « Établissement et ville du BTS ou de l'IUT ».
+   La fiche PDF (fiche.php) cherche ces deux champs sous leur nouveau puis leur ancien libellé.
    Renseigner 'email_alerte' (et si possible 'email_expediteur', une adresse
    du domaine, ex. alertes@cmath.xyz) pour être prévenu des anomalies.
    'nom_expediteur' : nom affiché dans la messagerie (ex. « Candidatures ATS 2027 »).

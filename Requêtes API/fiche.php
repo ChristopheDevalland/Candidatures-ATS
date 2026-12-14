@@ -141,7 +141,14 @@ function fiche_candidature($d, $reg) {
         }
         if (!isset($c[$rub][$l])) $c[$rub][$l] = $x;
     }
-    $ch = function ($r, $lab) use ($c) { return $c[$r][fiche_norm($lab)] ?? []; };
+    // $lab : un libellé ou une liste (nouveau libellé d'abord, puis les anciens) ; ponctuation, espaces et accents ignorés
+    $ch = function ($r, $lab) use ($c) {
+        foreach ((array)$lab as $l) {
+            if (isset($c[$r][fiche_norm($l)])) return $c[$r][fiche_norm($l)];
+            foreach ($c[$r] as $k => $x) if (cle_libelle($k) === cle_libelle($l)) return $x;
+        }
+        return [];
+    };
     $v = function ($r, $lab) use ($ch) { return trim((string)($ch($r, $lab)['stringValue'] ?? '')); };
     $dem = $d['demandeur'] ?? [];
     $num = (int)$d['number'];
@@ -154,9 +161,9 @@ function fiche_candidature($d, $reg) {
     $p->cadre($X0, 28, $X1 - $X0, 150); $p->trait(175, 28, 175, 178); $p->trait(380, 28, 380, 178);
     $p->texte(36, 42, "Académie d'origine du Bac + 2 :", 7.5);
     $p->champ(36, 48, 133, $v('candidat', "Académie d'origine"));
-    $p->texte(36, 82, "Établissement et ville d'origine :", 7.5);
+    $p->texte(36, 82, "Établissement et ville du BTS / IUT :", 7.5);
     $p->cadre(36, 88, 133, 82, 0.5);
-    $p->paragraphe(40, 100, $v('candidat', "Établissement et ville d'origine"), 125, 9, 'F1', 11, 6);
+    $p->paragraphe(40, 100, $v('candidat', ["Établissement et ville du BTS ou de l'IUT", "Établissement et ville d'origine"]), 125, 9, 'F1', 11, 6);
     $p->texte(277.5, 44, "MINISTÈRE DE L'ÉDUCATION NATIONALE", 7.5, 'F1', 'c');
     $p->texte(277.5, 72, "DEMANDE D'ADMISSION EN", 14, 'F3', 'c');
     $p->texte(277.5, 96, 'CLASSE PRÉPARATOIRE', 14, 'F3', 'c');
@@ -166,9 +173,9 @@ function fiche_candidature($d, $reg) {
     $p->texte(386, 42, 'Baccalauréat obtenu (et spécialité) :', 7.5);
     $p->cadre(386, 48, 173, 38, 0.5);
     $p->paragraphe(390, 60, $v('candidat', 'Baccalauréat obtenu et spécialité'), 165, 9, 'F1', 11, 3);
-    $p->texte(386, 102, 'BTS, BUT2 ou BUT3 (et spécialité) :', 7.5, 'F2');
+    $p->texte(386, 102, 'Diplôme obtenu ou préparé (et spécialité) :', 7.5, 'F2');
     $p->cadre(386, 108, 173, 62, 0.5);
-    $p->paragraphe(390, 120, $v('candidat', 'BTS, BUT2 ou BUT3 et spécialité'), 165, 9, 'F1', 11, 5);
+    $p->paragraphe(390, 120, $v('candidat', ['Diplôme obtenu ou préparé : BTS + spécialité , BUT2+ spécialité, BUT3+ spécialité', 'BTS, BUT2 ou BUT3 et spécialité']), 165, 9, 'F1', 11, 5);
 
     // ---- Candidat (gauche) et scolarité (droite) ----
     $Y = 178; $BAS = 548;

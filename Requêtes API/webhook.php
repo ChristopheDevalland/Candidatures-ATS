@@ -666,7 +666,7 @@ function mettre_en_diffusion($d, $valeurs, $voeux, $date_refus, $instr) {
 
     // Informations reprises dans le récapitulatif (libellés : 'champs_recap')
     $infos = [];
-    foreach ($config['champs_recap'] ?? [] as $titre => $libelle) $infos[$titre] = $valeurs[norm($libelle)] ?? '';
+    foreach ($config['champs_recap'] ?? [] as $titre => $libelle) $infos[$titre] = valeur_champ($valeurs, $libelle);
     $refuses = [];
     foreach ($voeux as $v) if ($v !== '') $refuses[norm($v)] = $v;
 

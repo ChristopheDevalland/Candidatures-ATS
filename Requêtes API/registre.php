@@ -203,9 +203,27 @@ function parcours_dossier($d, $voeux, $marques_ls) {
 // Met le registre à jour. Appelé au début de chaque passage complet, AVANT les
 // transferts : il voit ainsi le label « LS » des dossiers refusés avant son remplacement.
 // Version du contenu : l'augmenter force une relecture complète au passage suivant
-const VERSION_REGISTRE = 5;
+// Libellé de champ réduit à ses lettres et chiffres, sans accents ni casse : « Diplôme obtenu ou
+// préparé : BTS + spécialité , BUT2+ spécialité… » se retrouve même si la ponctuation ou les espaces
+// diffèrent entre config.php et la plateforme.
+function cle_libelle($t) {
+    $t = (string)$t;
+    if (class_exists('Normalizer')) $t = preg_replace('/\p{Mn}/u', '', Normalizer::normalize($t, Normalizer::FORM_D));
+    return preg_replace('/[^a-z0-9œæ]+/u', '', mb_strtolower($t, 'UTF-8'));
+}
+
+// Valeur du champ $libelle dans $valeurs (rangées par norm(libellé)) : libellé exact, sinon même cle_libelle().
+function valeur_champ($valeurs, $libelle) {
+    $k = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string)$libelle)), 'UTF-8');
+    if (isset($valeurs[$k])) return $valeurs[$k];
+    $c = cle_libelle($libelle);
+    foreach ($valeurs as $l => $x) if (cle_libelle($l) === $c) return $x;
+    return '';
+}
+
+const VERSION_REGISTRE = 6;
 const PURGE_REGISTRE_JOURS = 365;   // douze mois (dossier de mars : rentrée de septembre et au-delà)
-const ETATS_TERMINES = ['accepte', 'refuse', 'sans_suite'];   // 2 : dossiers en construction, date de dépôt, passage actuel ; 3 : annotations ; 4 : titres de champs_recap renommés ; 5 : statut « reaffecte »
+const ETATS_TERMINES = ['accepte', 'refuse', 'sans_suite'];   // 2 : dossiers en construction, date de dépôt, passage actuel ; 3 : annotations ; 4 : titres de champs_recap renommés ; 5 : statut « reaffecte » ; 6 : libellés des champs BTS/BUT et établissement modifiés sur la plateforme (14/12/2026)
 
 // $forcer_complet : relecture complète demandée à la main (onglet Admin, webhook.php?…&relecture=1)
 function maj_registre($forcer_complet = false) {
@@ -262,7 +280,7 @@ function maj_registre($forcer_complet = false) {
                   . "(réaffectation à la main ?). Le remettre sur la plateforme dans le groupe du bon vœu.");
         }
         $infos = [];
-        foreach ($config['champs_recap'] ?? [] as $titre => $libelle) $infos[$titre] = $valeurs[norm($libelle)] ?? '';
+        foreach ($config['champs_recap'] ?? [] as $titre => $libelle) $infos[$titre] = valeur_champ($valeurs, $libelle);
         // Annotations privées affichées dans le tableau de bord : une par vœu, et celle de la diffusion
         $annots = [];
         foreach ($d['annotations'] ?? [] as $a) $annots[norm($a['label'])] = trim((string)$a['stringValue']);

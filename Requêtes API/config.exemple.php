@@ -160,11 +160,11 @@ return [
     'notifications_test' => false,
 
     // Informations rappelées pour chaque dossier dans le récapitulatif :
-    // titre affiché => libellé EXACT du champ du formulaire
+    // titre affiché => libellé du champ du formulaire (ponctuation, espaces, accents et casse ignorés)
     'champs_recap' => [
         'Bac'                     => 'Baccalauréat obtenu et spécialité',
-        'BTS / BUT'               => 'BTS, BUT2 ou BUT3 et spécialité',
-        'Établissement'           => 'Établissement et ville d\'origine',
+        'BTS / BUT'               => 'Diplôme obtenu ou préparé : BTS + spécialité , BUT2+ spécialité, BUT3+ spécialité',
+        'Établissement'           => 'Établissement et ville du BTS ou de l\'IUT',
     ],
 
     // Message envoyé au candidat quand son dossier est diffusé
