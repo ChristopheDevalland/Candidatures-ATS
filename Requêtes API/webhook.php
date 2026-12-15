@@ -647,9 +647,11 @@ function lire_diffusions() {
     $data = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
     return is_array($data) ? $data + $vide : $vide;
 }
+// Fichier temporaire puis renommage : le tableau de bord ne lit jamais un fichier à moitié écrit
 function ecrire_diffusions($data) {
-    file_put_contents(fichier_diffusions(),
-        json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    $f = fichier_diffusions();
+    $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json !== false && file_put_contents("$f.tmp", $json, LOCK_EX) !== false) rename("$f.tmp", $f);
 }
 
 // Ajoute le dossier au prochain récapitulatif (une seule fois par refus)

@@ -48,9 +48,16 @@ function fichier_donnees($nom) {
     global $config;
     return dirname($config['journal']) . '/' . $nom;
 }
+// Lecture sous verrou partagé : attend la fin d'un json_modifier() en cours (qui vide puis réécrit le
+// fichier), sinon une page affichée à cet instant lirait un fichier vide ou à moitié écrit.
 function json_lire($nom) {
     $f = fichier_donnees($nom);
-    $d = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+    $fp = is_file($f) ? @fopen($f, 'r') : false;
+    if (!$fp) return [];
+    flock($fp, LOCK_SH);
+    $d = json_decode((string)stream_get_contents($fp), true);
+    flock($fp, LOCK_UN);
+    fclose($fp);
     return is_array($d) ? $d : [];
 }
 // Lecture-modification-écriture sous verrou (deux visites simultanées ne s'écrasent pas)
