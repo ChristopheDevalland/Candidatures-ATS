@@ -107,9 +107,9 @@ CE QUE FAIT LE SCRIPT
   Réglage 'appliquer_email_notifications' : les e-mails ne partent que s'il est à true
   ET 'appliquer_transfert' aussi.
 - Pièces d'un dossier (pieces.php) : liste des pièces à gauche
-  (fiche de candidature, formulaire PDF, puis pièces jointes ; chaque bouton montre la rubrique, puis le
-  fichier et sa taille ; plusieurs fichiers d'une même rubrique sont regroupés sous un seul titre,
-  « · N fichiers »), pièce choisie à droite dans le lecteur
+  (fiche de candidature, formulaire PDF, puis pièces jointes ; le titre de chaque rubrique, suivi de
+  « · N fichiers » s'il y en a plusieurs, puis un bouton par fichier, tous de même hauteur : nom coupé
+  par « … » s'il est trop long, complet au survol, et taille), pièce choisie à droite dans le lecteur
   PDF du navigateur, et bouton « Tout le dossier en un seul PDF » (assemblage
   dans le navigateur ; les PDF protégés, fréquents pour les relevés de notes,
   y sont insérés page par page en images). Les fichiers sont demandés à la

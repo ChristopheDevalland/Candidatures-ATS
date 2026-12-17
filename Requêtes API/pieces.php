@@ -253,12 +253,6 @@ header('Content-Type: text/html; charset=utf-8');
   h1 { font-size: 1.05em; margin: 0; }
   .candidat { margin: 2px 0 0; color: var(--doux); }
   ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-  .piece { width: 100%; text-align: left; border: 1px solid transparent; border-radius: 8px; padding: 8px 10px;
-           background: none; color: inherit; font: inherit; cursor: pointer; }
-  .piece:hover { border-color: var(--bord); }
-  .piece[aria-current="true"] { background: var(--actif); border-color: var(--accent); }
-  .piece .nom { display: block; font-weight: 600; font-size: calc(1em - 1pt); overflow-wrap: anywhere; }
-  .piece .info { display: block; font-size: .85em; color: var(--doux); overflow-wrap: anywhere; }
   .groupe { padding: 8px 10px 4px; }
   .rubrique { margin: 0 0 4px; font-weight: 600; font-size: calc(1em - 1pt); }
   .rubrique .nb { white-space: nowrap; font-weight: 400; font-size: .85em; color: var(--doux); }
@@ -268,7 +262,7 @@ header('Content-Type: text/html; charset=utf-8');
           background: none; color: inherit; font: inherit; font-size: .92em; cursor: pointer; }
   .sous:hover { border-color: var(--bord); }
   .sous[aria-current="true"] { background: var(--actif); border-color: var(--accent); }
-  .sous .nom { overflow-wrap: anywhere; min-width: 0; }
+  .sous .nom { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sous .taille { color: var(--doux); font-size: .9em; white-space: nowrap; }
   .fusion { border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 8px;
             padding: 9px 10px; font: inherit; font-weight: 600; cursor: pointer; }
@@ -362,8 +356,8 @@ async function adresseNommee(octets) {
 }
 
 // ---- Liste des pièces ----
-// Une rubrique à un seul fichier : bouton à deux lignes (rubrique, puis fichier · taille).
-// Plusieurs fichiers consécutifs de la même rubrique : le titre une seule fois, puis un bouton par fichier.
+// Chaque rubrique : son titre (hors bouton, « · N fichiers » s'il y en a plusieurs), puis un bouton par
+// fichier (nom à gauche, taille à droite) : tous les boutons ont la même hauteur.
 function span(classe, texte) { const e = document.createElement('span'); e.className = classe; e.textContent = texte; return e; }
 const boutons = [];
 function bouton(k, classe, ...contenu) {
@@ -383,25 +377,22 @@ for (let k = 0; k < FICHIERS.length; ) {
   let fin = k + 1;
   while (fin < FICHIERS.length && FICHIERS[fin].rubrique === FICHIERS[k].rubrique) fin++;
   const li = document.createElement('li');
-  if (fin - k === 1) {
-    const f = FICHIERS[k];
-    li.append(bouton(k, 'piece', span('nom', f.rubrique),
-      span('info', [f.nom, f.taille, f.affichable ? '' : 'à télécharger'].filter(Boolean).join(' · '))));
-  } else {
-    li.className = 'groupe';
-    const titre = document.createElement('p');
-    titre.className = 'rubrique';
-    titre.append(FICHIERS[k].rubrique + ' ', span('nb', '· ' + (fin - k) + ' fichiers'));
-    const ol = document.createElement('ol');
-    for (let i = k; i < fin; i++) {
-      const f = FICHIERS[i];
-      const sli = document.createElement('li');
-      sli.append(bouton(i, 'sous', span('nom', f.nom),
-        span('taille', [f.taille, f.affichable ? '' : 'à télécharger'].filter(Boolean).join(' · '))));
-      ol.append(sli);
-    }
-    li.append(titre, ol);
+  li.className = 'groupe';
+  const titre = document.createElement('p');
+  titre.className = 'rubrique';
+  titre.append(FICHIERS[k].rubrique);
+  if (fin - k > 1) titre.append(' ', span('nb', '· ' + (fin - k) + ' fichiers'));
+  const ol = document.createElement('ol');
+  for (let i = k; i < fin; i++) {
+    const f = FICHIERS[i];
+    const sli = document.createElement('li');
+    const b = bouton(i, 'sous', span('nom', f.nom),
+      span('taille', [f.taille, f.affichable ? '' : 'à télécharger'].filter(Boolean).join(' · ')));
+    b.title = f.nom;   // nom complet au survol (coupé par « … » s'il est trop long)
+    sli.append(b);
+    ol.append(sli);
   }
+  li.append(titre, ol);
   liste.append(li);
   k = fin;
 }
