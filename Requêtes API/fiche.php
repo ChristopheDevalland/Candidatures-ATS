@@ -175,7 +175,7 @@ function fiche_candidature($d, $reg) {
     $p->paragraphe(390, 60, $v('candidat', 'Baccalauréat obtenu et spécialité'), 165, 9, 'F1', 11, 3);
     $p->texte(386, 102, 'Diplôme obtenu ou préparé (et spécialité) :', 7.5, 'F2');
     $p->cadre(386, 108, 173, 62, 0.5);
-    $p->paragraphe(390, 120, $v('candidat', ['Diplôme obtenu ou préparé : BTS + spécialité , BUT2+ spécialité, BUT3+ spécialité', 'BTS, BUT2 ou BUT3 et spécialité']), 165, 9, 'F1', 11, 5);
+    $p->paragraphe(390, 120, $v('candidat', ['Diplôme obtenu ou préparé : BTS + spécialité , BUT2 + spécialité, BUT3 + spécialité', 'BTS, BUT2 ou BUT3 et spécialité']), 165, 9, 'F1', 11, 5);
 
     // ---- Candidat (gauche) et scolarité (droite) ----
     $Y = 178; $BAS = 548;

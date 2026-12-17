@@ -161,7 +161,7 @@ INSTALLATION
    'champs_recap' : titre affiché => libellé du champ du formulaire. Si un libellé change
    sur la plateforme, le reporter ici (ponctuation, espaces, accents et majuscules ne
    comptent pas). Libellés au 14/12/2026 : « Diplôme obtenu ou préparé : BTS + spécialité ,
-   BUT2+ spécialité, BUT3+ spécialité » et « Établissement et ville du BTS ou de l'IUT ».
+   BUT2 + spécialité, BUT3 + spécialité » et « Établissement et ville du BTS ou de l'IUT ».
    La fiche PDF (fiche.php) cherche ces deux champs sous leur nouveau puis leur ancien libellé.
    Renseigner 'email_alerte' (et si possible 'email_expediteur', une adresse
    du domaine, ex. alertes@cmath.xyz) pour être prévenu des anomalies.

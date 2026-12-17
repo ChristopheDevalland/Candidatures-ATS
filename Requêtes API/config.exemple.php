@@ -163,7 +163,7 @@ return [
     // titre affiché => libellé du champ du formulaire (ponctuation, espaces, accents et casse ignorés)
     'champs_recap' => [
         'Bac'                     => 'Baccalauréat obtenu et spécialité',
-        'BTS / BUT'               => 'Diplôme obtenu ou préparé : BTS + spécialité , BUT2+ spécialité, BUT3+ spécialité',
+        'BTS / BUT'               => 'Diplôme obtenu ou préparé : BTS + spécialité , BUT2 + spécialité, BUT3 + spécialité',
         'Établissement'           => 'Établissement et ville du BTS ou de l\'IUT',
     ],
 
