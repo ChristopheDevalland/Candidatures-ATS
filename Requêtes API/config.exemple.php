@@ -123,10 +123,9 @@ return [
     // chaque dossier. '' = pas d'annotation.
     'annotation_tableau' => 'Tableau de bord ATS',
     // Annotations privées reprises dans le tableau de bord (colonne « Annotation ») :
-    // une par vœu, dans l'ordre (chaque lycée voit celle du vœu où il figure), et celle
-    // des dossiers diffusés à tous les lycées (visible de tous). Libellés EXACTS.
+    // une par vœu, dans l'ordre (chaque lycée voit celle du vœu où il figure ; pour un dossier
+    // diffusé, tous les lycées les voient toutes). Libellés EXACTS.
     'annotations_voeux'    => ['Vœu 1', 'Vœu 2', 'Vœu 3'],
-    'annotation_diffusion' => 'Diffusion à toutes les ATS',
     // Adresses qui voient les tableaux de TOUS les lycées (coordination), en plus de
     // ceux dont elles sont instructeurs. Ex. ['adresse@exemple.fr'].
     'tableau_admins'    => ['coordination@exemple.fr'],

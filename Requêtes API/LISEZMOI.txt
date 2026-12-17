@@ -280,7 +280,7 @@ actuellement chez lui (y compris en construction), dossiers
 diffusés encore refusés (colonne « Vœux refusés » : la ville de chaque ATS, le nom complet
 au survol ; nom complet si la ville compte plusieurs ATS, comme Paris ; les exports gardent
 les noms complets ; colonne « Annotation » : les annotations de vœu écrites par les lycées,
-« VILLE : texte » dans l'ordre des vœux, puis l'annotation « Diffusion à toutes les ATS »,
+« VILLE : texte » dans l'ordre des vœux,
 une par ligne, aussi dans l'export). Tri en cliquant sur les titres de colonnes.
 Présentation (« style 2 », 02/12/2026) : bandeau bleu pétrole, statuts en pastilles de
 couleur, ligne de synthèse (nombre de dossiers par statut) au-dessus du tableau, surlignage
@@ -305,8 +305,9 @@ panneaux s'affichent les uns sous les autres. Le n° de dossier mène au dossier
 « Aperçu » (2e, juste après le n°) : « Ouvrir » mène aux pièces (pieces.php). Un triangle ▲/▼ marque la colonne triée ; au départ, dates décroissantes dans les deux tableaux
 (dossiers du lycée : date de décision, sinon d'arrivée, sinon de dépôt ; exports et sauvegarde dans le même ordre).
 Colonne « Annotation » : annotation privée du vœu du lycée ('annotations_voeux' :
-« Vœu 1 », « Vœu 2 », « Vœu 3 ») ; pour les dossiers diffusés, 'annotation_diffusion'
-(« Diffusion à toutes les ATS »). Reprises du registre (mises à jour à chaque passage).
+« Vœu 1 », « Vœu 2 », « Vœu 3 ») ; pour les dossiers diffusés, toutes les annotations de vœu
+(l'annotation « Diffusion à toutes les ATS » et la clé 'annotation_diffusion' ont été supprimées
+le 17/12/2026). Reprises du registre (mises à jour à chaque passage).
 Écriture depuis le tableau de bord (02/12/2026) : tant que le dossier est dans le lycée affiché
 (passage actuel, quel que soit son statut), un instructeur voit « Ajouter » (cellule vide) ou un
 crayon après le texte (y compris en construction, où la concertation n'existe pas : « pièce demandée

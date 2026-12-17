@@ -298,7 +298,6 @@ function maj_registre($forcer_complet = false) {
             'passages' => $passages,
             'diffusion'=> $diffuses[$num] ?? null,
             'annot_voeux'     => $annot_voeux,
-            'annot_diffusion' => $annots[norm($config['annotation_diffusion'] ?? '')] ?? '',
             'depot'    => $d['dateDepot'] ?? null,
             'modifie'  => $d['dateDerniereModification'],
         ];

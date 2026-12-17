@@ -724,8 +724,8 @@ function voeux_refuses_courts($voeux) {
     return implode(' ; ', array_map('nom_court_ats', $voeux));
 }
 // Annotation d'un dossier diffusé : celles que les lycées ont écrites pour leur vœu (« VILLE : texte », dans
-// l'ordre des vœux ; la fenêtre d'annotation annonce au dernier vœu qu'elle sera visible de tous les lycées),
-// puis l'annotation « Diffusion à toutes les ATS » de la plateforme. Une ligne par annotation.
+// l'ordre des vœux ; la fenêtre d'annotation annonce au dernier vœu qu'elle sera visible de tous les lycées).
+// Une ligne par annotation. (L'annotation « Diffusion à toutes les ATS » de la plateforme a été abandonnée le 17/12/2026.)
 function annotations_diffuse($d) {
     $lignes = [];
     foreach ($d['annot_voeux'] ?? [] as $i => $texte) {
@@ -734,8 +734,6 @@ function annotations_diffuse($d) {
         $v = trim((string)($d['voeux'][$i] ?? ''));
         $lignes[] = ($v !== '' ? nom_court_ats($v) . ' : ' : '') . $texte;
     }
-    $diff = trim((string)($d['annot_diffusion'] ?? ''));
-    if ($diff !== '') $lignes[] = $diff;
     return implode("\n", $lignes);
 }
 
