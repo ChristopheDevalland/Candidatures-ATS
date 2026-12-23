@@ -186,10 +186,13 @@ section.reglages{margin-top:1.5em;background:var(--surface);border-radius:0;padd
 .reglages .onglets button{white-space:nowrap;flex:none;min-height:0;height:2rem;color:color-mix(in srgb,var(--texte) 80%,transparent)}
 .reglages .onglets button:hover{color:var(--texte)}
 .reglages .onglets button[aria-selected=true]{color:var(--accent)}
-.pastille-onglet{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:.45em;vertical-align:.15em}
+.pastille-onglet{flex:none;width:7px;height:7px;border-radius:50%;margin-left:.45em}
 .pastille-onglet[hidden]{display:none}
 .pastille-onglet.rouge{background:var(--non)}
 .pastille-onglet.orange{background:var(--ls)}
+.reglages .onglets button{display:inline-flex;align-items:center}
+.reglages .onglets button svg{flex:none;width:1.15em;height:1.15em;margin-right:.45em;opacity:.75}
+.reglages .onglets button[aria-selected=true] svg{opacity:1}
 /* Onglet Admin */
 .admin h3{font:var(--g-semi) var(--t-corps) var(--police);margin:1.2em 0 .5em}
 /* Mes statistiques (statistiques.php) : SVG dessinés côté serveur, couleurs par classes */
@@ -290,6 +293,21 @@ section.reglages{margin-top:1.5em;background:var(--surface);border-radius:0;padd
 
 /* Titre d'un tableau */
 .titre-section{margin:2em 0 .7em}
+/* Icône du tableau : pastille carrée de la couleur de son en-tête */
+.titre-icone{display:inline-grid;place-items:center;width:32px;height:32px;margin-right:.6em;border-radius:var(--r-petit);
+  background:var(--entete-dossiers);color:var(--texte);vertical-align:middle}
+.titre-icone.diffuses{background:var(--entete-diffuses)}
+.titre-icone svg{width:26px;height:26px;stroke-width:1.2}
+.titre-icone.diffuses svg{width:22px;height:22px;stroke-width:1.6}
+/* Explications sous un tableau : repliées, ouvertes au clic sur la ligne (triangle) */
+.aide{margin:.5em 0 0;color:var(--doux);font:var(--t-legende) var(--police)}
+.aide summary{display:inline-flex;align-items:center;gap:.5em;min-height:var(--h-compact);padding:0 .7em 0 .5em;margin-left:-.5em;
+  border-radius:var(--r-petit);cursor:pointer;list-style:none;color:var(--accent);font-weight:var(--g-semi);transition:background-color var(--rapide)}
+.aide summary::-webkit-details-marker{display:none}
+.aide summary::before{content:"";flex:none;border-left:6px solid currentColor;border-block:4.5px solid transparent;transition:transform var(--rapide)}
+.aide[open] summary::before{transform:rotate(90deg)}
+.aide summary:hover{background:var(--survol)}
+.aide p{margin:.3em 0 0}
 .export,.maj{font:var(--t-legende) var(--police);color:var(--doux)}
 .maj a{margin-left:.6em;text-decoration:none;white-space:nowrap;font-weight:var(--g-semi)}
 .maj a:hover span{text-decoration:underline}
@@ -1406,6 +1424,22 @@ const ICONE_ALERTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const ICONE_ENVOYER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" '
     . 'stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
+// Icônes des onglets (clés de $onglets) et des titres des deux tableaux
+const ICONES_TITRES = [
+    'vous' => '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>',   // curseurs de réglage
+    'instructeurs' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',   // groupe de personnes
+    'statistiques' => '<path d="M3 20.5h18M6.5 16.5v-5M12 16.5v-12M17.5 16.5v-8"/>',   // histogramme
+    'sauvegarde' => '<path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4"/>',   // boîte d’archives
+    'secretariat' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/>',   // enveloppe
+    'admin' => '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.4"/>',   // bouclier
+    'dossiers' => '<path d="M5.6 10.2L12 3.8l6.4 6.4M8.9 6.9H4L1.2 10.2h4.4M15.1 6.9H20l2.8 3.3h-4.4M2.8 10.2v10.3M21.2 10.2v10.3M1.2 20.5h21.6M9.4 20.5v-5.2h5.2v5.2M12 15.3v5.2"/><circle cx="12" cy="10.2" r="2.3"/><path fill="currentColor" stroke="none" d="M4.9 12.5h2.3v2.3H4.9zM4.9 16.2h2.3v2.3H4.9zM16.8 12.5h2.3v2.3h-2.3zM16.8 16.2h2.3v2.3h-2.3z"/><path d="M12 9v1.3l-.8.8"/>',   // lycée : horloge, deux ailes, quatre fenêtres
+    'diffuses' => '<path d="M4 10v4h3l9 4.5v-13L7 10zM8 14.5l1.2 5h2.6l-1-3.8M19.5 9.5a4 4 0 0 1 0 5"/>',   // porte-voix
+];
+function icone_titre($cle) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+         . 'stroke-linejoin="round" aria-hidden="true">' . (ICONES_TITRES[$cle] ?? '') . '</svg>';
+}
+
 // « Données mises à jour le … » à côté des liens d'export de chaque tableau (actualisée par la page)
 function maj_tableau($g) {
     return ' <span class="maj" title="La page se met à jour toute seule quand de nouvelles données arrivent">' . h(texte_maj()) . '</span>';
@@ -1478,7 +1512,7 @@ ob_start();
   <section class="reglages" id="reglages" data-retour="<?= h($onglet_retour) ?>">
     <div class="onglets" role="tablist" id="rg-onglets" aria-label="Réglages et groupe" hidden>
       <?php foreach ($onglets as $k => $t): $p = $pastilles[$k] ?? ''; ?>
-      <button type="button" role="tab" id="rg-onglet-<?= $k ?>" aria-controls="rg-<?= $k ?>" aria-selected="false" tabindex="-1" data-onglet="<?= $k ?>"><?= h($t) ?><span class="pastille-onglet <?= $p ?>"<?= $p ? ' title="' . h(($k === 'admin' ? $titres_admin : $titres_pastilles)[$p]) . '"' : ' hidden' ?>></span></button>
+      <button type="button" role="tab" id="rg-onglet-<?= $k ?>" aria-controls="rg-<?= $k ?>" aria-selected="false" tabindex="-1" data-onglet="<?= $k ?>"><?= icone_titre($k) . h($t) ?><span class="pastille-onglet <?= $p ?>"<?= $p ? ' title="' . h(($k === 'admin' ? $titres_admin : $titres_pastilles)[$p]) . '"' : ' hidden' ?>></span></button>
       <?php endforeach ?>
     </div>
 
@@ -1752,7 +1786,7 @@ ob_start();
     <?php endif ?>
   </section>
 
-  <div class="titre-section"><h2><span>Dossiers de votre lycée <span class="compte"><?= count($lignes) ?></span></span><?= liens_export($g, 'dossiers', $lignes) . ($secretariat ? '' : lien_sauvegarde($g, count($a_sauvegarder))) . maj_tableau($g) ?></h2></div>
+  <div class="titre-section"><h2><span><span class="titre-icone"><?= icone_titre('dossiers') ?></span>Dossiers de votre lycée <span class="compte"><?= count($lignes) ?></span></span><?= liens_export($g, 'dossiers', $lignes) . ($secretariat ? '' : lien_sauvegarde($g, count($a_sauvegarder))) . maj_tableau($g) ?></h2></div>
   <?php
     // Synthèse : nombre de dossiers par statut, dans l'ordre de STATUTS
     $par_statut = array_count_values(array_map(fn($l) => $l['p']['statut'], $lignes));
@@ -1839,13 +1873,15 @@ ob_start();
     <?php endforeach ?>
     </tbody>
   </table></div>
+  <details class="aide" id="aide-dossiers">
+  <summary>Comprendre les colonnes de ce tableau</summary>
   <?php if ($secretariat): ?>
-  <p class="doux">Pour un dossier transmis ensuite à un autre vœu, seule la décision de votre lycée est indiquée.
+  <p>Pour un dossier transmis ensuite à un autre vœu, seule la décision de votre lycée est indiquée.
     Date : celle de la décision, sinon celle d’arrivée du dossier dans votre lycée (ou de son dépôt).
     Les dossiers en construction peuvent encore être modifiés par le candidat.
     « Ouvrir » affiche la fiche de candidature et les pièces jointes du dossier.</p>
   <?php else: ?>
-  <p class="doux">Pour un dossier transmis ensuite à un autre vœu, seule la décision de votre lycée est indiquée.
+  <p>Pour un dossier transmis ensuite à un autre vœu, seule la décision de votre lycée est indiquée.
     Annotation : celle du vœu de votre lycée (annotation privée « Vœu 1, 2 ou 3 » du dossier sur la plateforme),
     modifiable ici (« Ajouter » ou crayon) tant que le dossier est dans votre lycée ; elle sera visible des lycées suivants.
     Date : celle de la décision, sinon celle d’arrivée du dossier dans votre lycée (ou de son dépôt).
@@ -1856,6 +1892,7 @@ ob_start();
     en instruction : choisi dans la fenêtre de concertation, partagé entre les instructeurs du lycée, jamais visible des autres
     lycées ni du candidat. La décision se prend ensuite sur la plateforme.</p>
   <?php endif ?>
+  </details>
   <?php if (!$secretariat): ?>
   <dialog id="dialogue-dossier" aria-labelledby="dd-titre">
     <div class="dd-entete"><strong id="dd-titre"></strong><button type="button" class="fermer" aria-label="Fermer">✕</button></div>
@@ -1920,7 +1957,7 @@ ob_start();
   <?php endif ?>
 
   <?php if (!$secretariat): ?>
-  <div class="titre-section"><h2><span>Dossiers diffusés à tous les lycées <span class="compte"><?= count($diffuses) ?></span></span><?= liens_export($g, 'diffuses', $diffuses) . maj_tableau($g) ?></h2></div>
+  <div class="titre-section"><h2><span><span class="titre-icone diffuses"><?= icone_titre('diffuses') ?></span>Dossiers diffusés à tous les lycées <span class="compte"><?= count($diffuses) ?></span></span><?= liens_export($g, 'diffuses', $diffuses) . maj_tableau($g) ?></h2></div>
   <?php if (!$diffuses): ?>
   <div class="defil"><p class="vide">Aucun dossier diffusé pour l’instant.</p></div>
   <?php else: ?>
@@ -1972,6 +2009,15 @@ if (rappelBandeau) {
   document.getElementById('rappel-plus-tard').addEventListener('click', () => {
     rappelBandeau.hidden = true;
     try { sessionStorage.setItem(cle, rappelBandeau.dataset.cle); } catch (e) {}
+  });
+}
+
+// Explications sous le tableau : repliées à l'arrivée ; ouvertes, elles le restent à l'actualisation automatique
+const aideDossiers = document.getElementById('aide-dossiers');
+if (aideDossiers) {
+  try { aideDossiers.open = sessionStorage.getItem('ats-aide-dossiers') === '1'; } catch (e) {}
+  aideDossiers.addEventListener('toggle', () => {
+    try { sessionStorage.setItem('ats-aide-dossiers', aideDossiers.open ? '1' : ''); } catch (e) {}
   });
 }
 
