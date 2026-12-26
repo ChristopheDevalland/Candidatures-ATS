@@ -93,8 +93,8 @@ const STYLE = <<<'CSS'
   /* Couleurs (celles du style 1) */
   --fond:#eef3f6;--surface:#fff;--texte:#16222c;--doux:#56656f;--ligne:#d3dde4;--accent:#0a6a86;
   --bandeau:#0c4a5e;--bandeau-texte:#fff;--bandeau-doux:#b9d6e0;--entete:#e6eef2;
-  /* Première ligne des trois encadrés : orangé (réglages), vert sauge (dossiers du lycée), mauve (diffusés) */
-  --entete-reglages:#d1e7cc;--entete-dossiers:#d1e7cc;--entete-diffuses:#fcdcc0;
+  /* Première ligne des trois encadrés : sable (réglages), vert sauge (dossiers du lycée), orangé (diffusés) */
+  --entete-reglages:#efe4bf;--entete-dossiers:#d1e7cc;--entete-diffuses:#fcdcc0;
   --ok:#17703a;--ok-fond:#dff2e6;--non:#b42318;--non-fond:#fce6e3;--ls:#8f5300;--ls-fond:#fbedd5;
   --encours:#1857b6;--encours-fond:#e1ebfb;--constr:#5d4a9e;--constr-fond:#ece8f8;--gris:#5b6670;--gris-fond:#e9edf0;
   /* Graphiques de « Mes statistiques » : bleu = vous ; orange, violet, vert, vert d'eau, jaune ; gris = les autres */
@@ -119,7 +119,7 @@ const STYLE = <<<'CSS'
   --police:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-color-scheme:dark){:root{--fond:#0e1519;--surface:#151f25;--texte:#e3eaee;--doux:#9aabb6;--ligne:#2a3943;
   --accent:#5ec3df;--bandeau:#0a3846;--bandeau-texte:#f1f7f9;--bandeau-doux:#93bccb;--entete:#1a2830;
-  --entete-reglages:#1d3a22;--entete-dossiers:#1d3a22;--entete-diffuses:#45290f;
+  --entete-reglages:#3b3315;--entete-dossiers:#1d3a22;--entete-diffuses:#45290f;
   --ok:#7fd69c;--ok-fond:#163524;--non:#ff9c90;--non-fond:#3d1a17;--ls:#f6be6b;--ls-fond:#3a2a10;
   --encours:#91b8ff;--encours-fond:#1a2a47;--constr:#c3b5f5;--constr-fond:#2a2445;--gris:#a7b2ba;--gris-fond:#252f36;
   --st-vous:#3987e5;--st-orange:#d95926;--st-violet:#9085e9;--st-vert:#0ca30c;--st-aqua:#199e70;--st-jaune:#c98500;--st-gris:#6b6a64;--st-bulle:#0b0b0a;--st-bulle-texte:#f7f6f2;--st-bulle-bord:#4a4944;
